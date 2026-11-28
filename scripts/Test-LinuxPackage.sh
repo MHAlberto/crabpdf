@@ -8,6 +8,10 @@ packages="$(realpath -- "${1:-$root/artifacts/packages}")"
 deb="$packages/crabpdf-$version-ubuntu24.04-amd64.deb"
 tarball="$packages/crabpdf-$version-linux-x64.tar.gz"
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
+if dpkg-query -W crabpdf >/dev/null 2>&1 || test -e /opt/crabpdf; then
+    echo "Usa un contenedor limpio. La prueba instala y elimina CrabPDF." >&2
+    exit 1
+fi
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 export XDG_RUNTIME_DIR="$work/runtime"
@@ -60,7 +64,7 @@ for sample in book.pdf book.epub book.djvu comic.cbz; do
         | sed -n 's/^  standard::content-type: //p')"
     test -n "$mime"
     printf 'GIO detected %s as %s\n' "$sample" "$mime"
-    gio mime "$mime" | grep -qE '^\s+crabpdf\.desktop$'
+    gio mime "$mime" | grep -Eq '^[[:space:]]+crabpdf\.desktop$'
     output="$root/artifacts/validation/linux-x64/${sample//./-}"
     CRABPDF_DATA_DIR="$output/data" xvfb-run -a dbus-run-session -- \
         /opt/crabpdf/package_smoke "$output" "$root/artifacts/unix-format-samples/$sample"
@@ -154,7 +158,9 @@ fi
 test -f "$deb_desktop"
 check_default
 
+rm -- /opt/crabpdf/package_smoke
 apt-get purge -y crabpdf
+test ! -e /opt/crabpdf/crabpdf
 test ! -e "$deb_desktop"
 test ! -e "$deb_icon"
 test ! -e /usr/bin/crabpdf
@@ -175,7 +181,8 @@ for name in (f"crabpdf-{version}-linux-x64.tar.gz", f"crabpdf-{version}-ubuntu24
         digest = hashlib.file_digest(package, "sha256").hexdigest()
     assets.append({"name": name, "bytes": path.stat().st_size, "sha256": digest})
 report = {"version": version, "target": "x86_64-unknown-linux-gnu",
-          "build_commit": os.environ["CRABPDF_BUILD_COMMIT"], "application_source_tag": "v" + version,
+          "build_commit": os.environ["CRABPDF_BUILD_COMMIT"],
+          "application_source_tag": None if os.environ.get("CRABPDF_RELEASE_CANDIDATE") == "true" else "v" + version,
           "builder": "Rust 1.96.0 on Debian 12 / glibc 2.36", "installed_on": "Ubuntu 24.04 clean container",
           "package_hashes_verified": True, "dependency_resolution_verified": True,
           "native_gui_formats_passed": ["PDF", "EPUB", "DjVu", "CBZ"],

@@ -130,7 +130,7 @@ jobs:
           if [[ "$RELEASE_CANDIDATE" == 'true' ]]; then
             test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           else
-            git diff --exit-code "v$RELEASE_VERSION" HEAD -- Cargo.toml Cargo.lock rust-toolchain.toml build.rs src crates assets
+            git diff --exit-code "v$RELEASE_VERSION" HEAD -- Cargo.toml Cargo.lock rust-toolchain.toml build.rs src crates assets installer/linux scripts/Pack-Linux.sh scripts/Test-LinuxPackage.sh scripts/linux-package.Dockerfile
           fi
       - name: Install pinned Rust for registry caching
         run: rustup show
@@ -165,7 +165,7 @@ jobs:
             '
       - name: Install and capture reader frames in clean Ubuntu 24.04
         run: |
-          docker run --rm -v "$PWD:/work" -w /work -e CRABPDF_BUILD_COMMIT="$GITHUB_SHA" ubuntu:24.04 \
+          docker run --rm -v "$PWD:/work" -w /work -e CRABPDF_BUILD_COMMIT="$GITHUB_SHA" -e CRABPDF_RELEASE_CANDIDATE='${{ inputs.candidate }}' ubuntu:24.04 \
             bash scripts/Test-LinuxPackage.sh
       - uses: actions/upload-artifact@v4
         if: always()

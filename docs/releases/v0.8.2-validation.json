@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "version": "0.8.2",
+  "stage": "candidate",
+  "recorded_at_utc": "2026-11-28T19:38:26+00:00",
+  "branch": "release/0.8.2",
+  "implementation_commit": "6db7854f23e6653dc62b4bb79aca420de856ea0e",
+  "baseline": {
+    "tag": "v0.8.1",
+    "source_commit": "b1c4ddc19d7426bdc6d9759ce4014a20f82be3b7"
+  },
+  "toolchain": "1.96.0",
+  "local_windows": {
+    "system": "Windows 10 Pro 22H2, build 19045, x64",
+    "workspace_fmt": "passed",
+    "workspace_clippy": "passed",
+    "workspace_test": {
+      "passed": 115,
+      "failed": 0,
+      "ignored_by_default": 30
+    },
+    "explicit_native_x64": {
+      "native_pdf": 15,
+      "formats_and_marks": 7,
+      "annotation_sync": 2,
+      "import_recovery": 1
+    },
+    "base_reader_full_native_suite": {
+      "x64": "passed",
+      "x86_under_wow64": "passed"
+    },
+    "cli_smoke": {
+      "x64": "passed",
+      "x86_under_wow64": "passed",
+      "tabs": 2,
+      "longest_path_characters": 351
+    },
+    "visual_x64": {
+      "visual_smoke": 25,
+      "reading_session_smoke": 3
+    },
+    "helper_x86_manifest": {
+      "before": "Launch rejected with OS error 740",
+      "after": "Test executable launched without elevation"
+    },
+    "isolated_report_directory": "artifacts\\0.8.2-validation",
+    "x86_installer": {
+      "uninstall": true,
+      "previous_installer_sha256": "4f3ccfcab1fb895c238ab85be2d4e4637a4e6c0154e3e34d8194dc540bd4f15d",
+      "payload_files": 651,
+      "manifest_verified": true,
+      "open_with_registered": true,
+      "preserves_unrelated_files": true,
+      "registry_removed": true,
+      "previous_installer_version": "0.8.2",
+      "recovers_interrupted_swap": true,
+      "rejects_unrelated_directory": true,
+      "rejects_concurrent_setup": true,
+      "associations_opt_out": true,
+      "registry_views": [
+        "Registry32",
+        "Registry64"
+      ],
+      "installation": true,
+      "arch_coexistence": null,
+      "association_repair": true,
+      "unicode_install_path": true,
+      "rejects_locked_executable": true,
+      "gui_reviewed": false,
+      "association_cleanup": true,
+      "waits_for_reader": true,
+      "architecture": "x86",
+      "uninstaller_authenticode": "NotSigned",
+      "document_icon_registered": true,
+      "pdf_default_unchanged": true,
+      "associations_enabled_by_default": true,
+      "survives_staging_failure": true,
+      "association_maintenance": true,
+      "installer_sha256": "4f3ccfcab1fb895c238ab85be2d4e4637a4e6c0154e3e34d8194dc540bd4f15d",
+      "upgrade": true,
+      "default_apps_registered": true
+    },
+    "portable_files_verified_per_architecture": 649
+  },
+  "github_actions": {
+    "windows_x86_install_report": "https://github.com/MHAlberto/crabpdf/actions/runs/46180437416/artifacts/15277867119",
+    "windows_x86_install_source": "6db7854f23e6653dc62b4bb79aca420de856ea0e",
+    "workspace_candidate": "https://github.com/MHAlberto/crabpdf/actions/runs/46180437416",
+    "linux_candidate": "https://github.com/MHAlberto/crabpdf/actions/runs/46180506463",
+    "macos_packages": "https://github.com/MHAlberto/crabpdf/actions/runs/46153362053",
+    "linux_verified_artifact": "https://github.com/MHAlberto/crabpdf/actions/runs/46180506463/artifacts/15277443328",
+    "windows_x64_install_report": "https://github.com/MHAlberto/crabpdf/actions/runs/46180437416/artifacts/15277549611",
+    "windows_x64_install_source": "6db7854f23e6653dc62b4bb79aca420de856ea0e",
+    "workspace_candidate_conclusion": "success",
+    "linux_candidate_conclusion": "success",
+    "windows_coexistence_job": "https://github.com/MHAlberto/crabpdf/actions/runs/46180437416/job/141093479207",
+    "windows_coexistence_artifact": "https://github.com/MHAlberto/crabpdf/actions/runs/46180437416/artifacts/15277619824"
+  },
+  "macos": {
+    "source_commit": "fa23741e39d841074d0292fc39781587ea455513",
+    "architectures": [
+      "x64",
+      "arm64"
+    ],
+    "minimum_macos": "15.0",
+    "gui_formats": [
+      "PDF",
+      "EPUB",
+      "DjVu",
+      "CBZ"
+    ],
+    "mounted_dmg_and_verified_hashes": true,
+    "signing": "ad hoc",
+    "notarized": false
+  },
+  "performance": {
+    "host": "Windows 10 x64 build 19045",
+    "method": "examples/workload_probe.rs + scripts/Test-Memory.ps1",
+    "pairs": 5,
+    "pdfs": 10,
+    "corpus_bytes": 141651470.0,
+    "pdfium_sha256": "79d4676b656cfb1abcea88f9ade3b4b0826c5200382db5f4ec72a636c598c118",
+    "scope": "Motor PDFium y proceso de prueba. Incluye raster de primera página, aperturas y navegación, y excluye GPU y arranque de la interfaz. Métricas principales de la tanda sin compilaciones locales.",
+    "metrics_with_concurrent_builds": {
+      "0.8.1": {
+        "peak_working_set_bytes": {
+          "median": 55984128.0,
+          "min": 55312384.0,
+          "max": 57024512.0
+        },
+        "peak_private_bytes": {
+          "median": 50864128.0,
+          "min": 50855936.0,
+          "max": 50888704.0
+        },
+        "cpu_seconds": {
+          "median": 1.640625,
+          "min": 1.5,
+          "max": 1.75
+        },
+        "navigation_p95_ms": {
+          "median": 28.0946,
+          "min": 25.511,
+          "max": 44.9917
+        },
+        "first_document_raster_ms": {
+          "median": 34.1006,
+          "min": 23.8989,
+          "max": 84.5645
+        }
+      },
+      "0.8.2": {
+        "peak_working_set_bytes": {
+          "median": 57806848.0,
+          "min": 54751232.0,
+          "max": 60329984.0
+        },
+        "peak_private_bytes": {
+          "median": 50884608.0,
+          "min": 50831360.0,
+          "max": 50888704.0
+        },
+        "cpu_seconds": {
+          "median": 1.625,
+          "min": 1.453125,
+          "max": 1.6875
+        },
+        "navigation_p95_ms": {
+          "median": 35.4514,
+          "min": 22.0623,
+          "max": 48.503699999999995
+        },
+        "first_document_raster_ms": {
+          "median": 31.2134,
+          "min": 24.2575,
+          "max": 171.4197
+        }
+      }
+    },
+    "metrics": {
+      "0.8.1": {
+        "peak_working_set_bytes": {
+          "median": 54775808.0,
+          "min": 54767616.0,
+          "max": 57565184.0
+        },
+        "peak_private_bytes": {
+          "median": 50884608.0,
+          "min": 47857664.0,
+          "max": 50900992.0
+        },
+        "cpu_seconds": {
+          "median": 1.484375,
+          "min": 1.421875,
+          "max": 1.515625
+        },
+        "navigation_p95_ms": {
+          "median": 22.273,
+          "min": 22.0488,
+          "max": 24.2244
+        },
+        "first_document_raster_ms": {
+          "median": 29.1067,
+          "min": 28.3974,
+          "max": 30.369699999999998
+        }
+      },
+      "0.8.2": {
+        "peak_working_set_bytes": {
+          "median": 54796288.0,
+          "min": 54767616.0,
+          "max": 57282560.0
+        },
+        "peak_private_bytes": {
+          "median": 50888704.0,
+          "min": 47861760.0,
+          "max": 50937856.0
+        },
+        "cpu_seconds": {
+          "median": 1.5,
+          "min": 1.4375,
+          "max": 1.59375
+        },
+        "navigation_p95_ms": {
+          "median": 23.512600000000003,
+          "min": 22.1724,
+          "max": 29.259400000000003
+        },
+        "first_document_raster_ms": {
+          "median": 30.857300000000002,
+          "min": 28.7035,
+          "max": 69.44
+        }
+      }
+    },
+    "native_startup": {
+      "method": "Tiempo desde el inicio del proceso hasta que la ventana Win32 responde con el título del PDF de prueba.",
+      "profile": "Nuevo y aislado en cada ejecución.",
+      "system_cache_controlled": false,
+      "runs_per_version": 5,
+      "title_ready_ms": {
+        "0.8.1": {
+          "median": 375.47,
+          "min": 358.81,
+          "max": 1357.59
+        },
+        "0.8.2": {
+          "median": 385.32,
+          "min": 374.55,
+          "max": 839.88
+        }
+      }
+    }
+  },
+  "acceptance": {
+    "OS-001": {
+      "status": "verified",
+      "evidence": "Instalación x64 y x86 en Windows Server 2022 con asociaciones habilitadas por omisión. El ensayo local Windows 10 también pasó para x86."
+    },
+    "OS-002": {
+      "status": "verified",
+      "evidence": "Instalaciones x64 y x86 con asociaciones deshabilitadas, y retirada al desactivar una inscripción existente."
+    },
+    "OS-003": {
+      "status": "partial",
+      "evidence": "OpenWithProgids comprobado en ambas vistas del registro. Revisión visual de Explorer pendiente."
+    },
+    "OS-004": {
+      "status": "partial",
+      "evidence": "RegisteredApplications y Capabilities comprobados en ambas vistas. Revisión visual de Configuración pendiente."
+    },
+    "OS-005": {
+      "status": "partial",
+      "evidence": "Comando shell registrado y apertura real por el ejecutable probados individualmente. Doble clic en Explorer pendiente."
+    },
+    "OS-006": {
+      "status": "partial",
+      "evidence": "DefaultIcon verificado en el registro. Selección explícita como lector y revisión del icono de un PDF en Explorer pendientes."
+    },
+    "OS-007": {
+      "status": "verified",
+      "evidence": "Apertura real de nombres Unicode y rutas absolutas de 351 caracteres en Windows 10 x64 y WOW64."
+    },
+    "OS-008": {
+      "status": "verified",
+      "evidence": "Dos pestañas en una invocación en Windows 10 x64 y WOW64, Ubuntu GIO para DEB y TAR y TAR en Weston."
+    },
+    "OS-009": {
+      "status": "verified",
+      "evidence": "CI ejecutó actualizaciones x64 y x86 desde los instaladores 0.8.1, verificados por sus SHA-256 de publicación."
+    },
+    "OS-010": {
+      "status": "verified",
+      "evidence": "Retirada de entradas propias x64 y x86. Los ensayos verificaron los inventarios y conservaron archivos ajenos."
+    },
+    "OS-011": {
+      "status": "verified",
+      "evidence": "Los ensayos Windows conservaron el lector PDF seleccionado. En Ubuntu se conservó el mimeapps.list inicial byte por byte."
+    },
+    "OS-012": {
+      "status": "verified",
+      "evidence": "En Windows Server 2022 se instalaron x86 y x64 en la misma cuenta. Se desinstaló cada arquitectura mientras la otra seguía registrada. Se verificaron ambas vistas y se repitió el orden inverso."
+    },
+    "OS-013": {
+      "status": "verified",
+      "evidence": "Instalación y purga reales del DEB en Ubuntu 24.04. GIO reconoció PDF, EPUB, DjVu y CBZ, y al purgar desaparecieron lanzador, icono y caché propios."
+    },
+    "OS-014": {
+      "status": "verified",
+      "evidence": "El TAR arrancó en modo portable, registró su entrada XDG por solicitud del usuario y GIO abrió dos PDF usando %F desde una ruta Unicode con espacios y porcentaje."
+    },
+    "OS-015": {
+      "status": "verified",
+      "evidence": "Se retiró dos veces la propia integración del TAR. Se conservaron documentos, perfil, DEB y preferencias MIME previas."
+    },
+    "OS-016": {
+      "status": "partial",
+      "evidence": "Lanzamiento de DEB y TAR con GIO y apertura en Xvfb. El TAR abrió dos documentos en Weston sin DISPLAY. Queda la revisión interactiva de Nautilus, Dolphin y Thunar."
+    },
+    "OS-017": {
+      "status": "deferred",
+      "evidence": "La reutilización de instancia requiere un diseño que preserve perfiles, ventanas independientes y recuperación."
+    },
+    "OS-018": {
+      "status": "verified",
+      "evidence": "Una apertura real en Windows restauró la sesión guardada tras terminar el proceso. CI comprobó recuperación de intercambio del instalador interrumpido."
+    },
+    "OS-019": {
+      "status": "verified",
+      "evidence": "Sesiones y sincronización de anotaciones pasaron en perfiles aislados. El instalador conservó archivos ajenos y la retirada del registro TAR preservó perfil y documentos."
+    },
+    "OS-020": {
+      "status": "measured",
+      "evidence": "Dos tandas de cinco pares alternados sobre diez PDF. Segunda tanda sin compilaciones locales. La latencia p95 subió en la mediana con rangos solapados."
+    }
+  },
+  "public_release": "awaiting_explicit_authorization",
+  "linux": {
+    "version": "0.8.2",
+    "target": "x86_64-unknown-linux-gnu",
+    "build_commit": "6db7854f23e6653dc62b4bb79aca420de856ea0e",
+    "application_source_tag": null,
+    "builder": "Rust 1.96.0 on Debian 12 / glibc 2.36",
+    "installed_on": "Ubuntu 24.04 clean container",
+    "package_hashes_verified": true,
+    "dependency_resolution_verified": true,
+    "native_gui_formats_passed": [
+      "PDF",
+      "EPUB",
+      "DjVu",
+      "CBZ"
+    ],
+    "gui_environment": "Xvfb and Mesa software rendering",
+    "desktop_integration": {
+      "validator": "desktop-file-validate",
+      "launcher": "GIO desktop entry; multi-file launch via %F",
+      "deb": [
+        "installed",
+        "MIME cache populated by dpkg trigger",
+        "GIO advertised the package for the detected PDF, EPUB, DjVu and CBZ types",
+        "two Unicode PDF tabs opened",
+        "purged with owned resources removed"
+      ],
+      "tar": [
+        "portable before opt-in",
+        "user registered in an isolated XDG profile",
+        "MIME types filtered with external converters absent",
+        "two Unicode PDF tabs opened from a path with spaces and a percent sign",
+        "unregistered twice without removing other entries or reader profile"
+      ],
+      "previous_pdf_default_preserved": true,
+      "desktop_manager_ui_observed": false
+    },
+    "assets": [
+      {
+        "name": "crabpdf-0.8.2-linux-x64.tar.gz",
+        "bytes": 41363761,
+        "sha256": "e7dba9909a177e13ee9da4812a3be9e60971a3e2e798548bacd5f0f808f3fb2c"
+      },
+      {
+        "name": "crabpdf-0.8.2-ubuntu24.04-amd64.deb",
+        "bytes": 31149036,
+        "sha256": "4b27cdb145cb48deb4aaa1bf9fd6c1974870ffdd15433fe2c2aedc608f64ab91"
+      }
+    ],
+    "native_formats_and_marks_tests_passed": 7,
+    "visual_smoke_frames": 25,
+    "wayland": {
+      "compositor": "Weston headless on Debian 12",
+      "x11_display_unset": true,
+      "real_tar_reader_opened_unicode_documents": 2
+    },
+    "glibc_largest_required_symbols": {
+      "reader": "2.35",
+      "pdfium": "2.16",
+      "mutool": "2.35",
+      "mobitool": "2.34"
+    }
+  },
+  "packages": [
+    {
+      "name": "crabpdf-0.8.2-format-tools-sources.zip",
+      "bytes": 82338443,
+      "sha256": "83e21b1800d773ae06ee237194f19cbbc96c89ecf05a01f73479e6d2861bf64d",
+      "bytes_delta_from_0_8_1": 4
+    },
+    {
+      "name": "crabpdf-0.8.2-linux-x64.tar.gz",
+      "bytes": 41363761,
+      "sha256": "e7dba9909a177e13ee9da4812a3be9e60971a3e2e798548bacd5f0f808f3fb2c",
+      "bytes_delta_from_0_8_1": 47301
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-arm64-system-tool-sources.zip",
+      "bytes": 22219877,
+      "sha256": "d1345f33cef6c96bccc273382b93a5e5f3cbe86aae9fcdb9233598301704792f",
+      "bytes_delta_from_0_8_1": 0
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-arm64.dmg",
+      "bytes": 45523430,
+      "sha256": "abd67e59fb98e8c942b05258505df68b2302ff720790843c7de6c07371c71eab",
+      "bytes_delta_from_0_8_1": -598513
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-arm64.zip",
+      "bytes": 42954869,
+      "sha256": "aaa9d4769ddb72f6568cfa2a4d7597d2c9f59b36d4290954831054cc51478f73",
+      "bytes_delta_from_0_8_1": 565
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-x64-system-tool-sources.zip",
+      "bytes": 21451527,
+      "sha256": "e0dad12dffca2dec7eb5b7ee185bb2527b554e2b82229563c20d0cb5198af03b",
+      "bytes_delta_from_0_8_1": 0
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-x64.dmg",
+      "bytes": 46880696,
+      "sha256": "3a4d8793ec95f6ae16554435d3ea9361b5ddea1f94163ffc84c79f89ac14a1e5",
+      "bytes_delta_from_0_8_1": 1532
+    },
+    {
+      "name": "crabpdf-0.8.2-mac-x64.zip",
+      "bytes": 44188735,
+      "sha256": "2cdd5e33f4f26ffee32ccee91dc803f368756ee221bf6138efc6196e39ca7cab",
+      "bytes_delta_from_0_8_1": 2133
+    },
+    {
+      "name": "crabpdf-0.8.2-ubuntu24.04-amd64.deb",
+      "bytes": 31149036,
+      "sha256": "4b27cdb145cb48deb4aaa1bf9fd6c1974870ffdd15433fe2c2aedc608f64ab91",
+      "bytes_delta_from_0_8_1": 45944
+    },
+    {
+      "name": "crabpdf-0.8.2-win-x64-setup.exe",
+      "bytes": 32633551,
+      "sha256": "a3cffd67c5672825f5d7c64f409eb1be38cdaaa2a9aa15aa23873bd9664c9098",
+      "bytes_delta_from_0_8_1": 45812
+    },
+    {
+      "name": "crabpdf-0.8.2-win-x64.zip",
+      "bytes": 45086222,
+      "sha256": "84f06f3323a60e36fed65b1c58eb622a9ae1a8e0aa93a9517a7d8b3c8260de4e",
+      "bytes_delta_from_0_8_1": 44340
+    },
+    {
+      "name": "crabpdf-0.8.2-win-x86-setup.exe",
+      "bytes": 32351763,
+      "sha256": "4f3ccfcab1fb895c238ab85be2d4e4637a4e6c0154e3e34d8194dc540bd4f15d",
+      "bytes_delta_from_0_8_1": 34628
+    },
+    {
+      "name": "crabpdf-0.8.2-win-x86.zip",
+      "bytes": 44584244,
+      "sha256": "04d34cdf6a66a39462dbc1fd17c969738cb74335e6b1f0f4864a01b2c4c5a3fe",
+      "bytes_delta_from_0_8_1": 41904
+    }
+  ],
+  "local_candidate_directory": "artifacts\\0.8.2-candidate",
+  "checksum_manifest": "SHA256SUMS-v0.8.2.txt",
+  "compatibility": {
+    "Windows 10 x64": "Lectura gráfica y CLI locales en Windows 10. Instalador x64 probado en Windows Server 2022 y ZIP verificado.",
+    "Windows 10 x86": "Binario y portable verificados bajo WOW64 en Windows 10 x64, incluida instalación x86. SO de 32 bits pendiente.",
+    "Windows 11 x64": "Objetivo de compatibilidad. Ensayo específico en Windows 11 pendiente.",
+    "Windows 11 WOW64": "Objetivo de compatibilidad. Ensayo específico en Windows 11 pendiente.",
+    "Ubuntu 24.04 x64": "Instalación y purga DEB, registro y retirada TAR, MIME y GUI Xvfb verificados.",
+    "Otras distribuciones Linux x64": "TAR y apertura con Weston headless verificados en Debian 12. Otros escritorios y distribuciones pendientes.",
+    "macOS Intel y Apple Silicon": "DMG y ZIP verificados en runners macOS 15, con apertura gráfica de cuatro formatos."
+  },
+  "pending_manual": [
+    "Revisión visual en Explorer y Configuración de Windows, incluido el doble clic y el icono con CrabPDF elegido explícitamente como lector PDF.",
+    "Pruebas específicas en Windows 11 y en un sistema Windows 10 de 32 bits.",
+    "Interacción directa con Nautilus, Dolphin y Thunar."
+  ]
+}

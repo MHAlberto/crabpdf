@@ -2,7 +2,7 @@
 
 Alcance actualizado por el usuario el **13 de octubre de 2026**.
 
-La publicación del lector que sirve de referencia es [**0.7.0**](releases/v0.7.0-publication.json). El desarrollo de 0.8.0 incorpora un cuaderno local, recuperación de marcas, colecciones y preparación de impresión. El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
+La publicación del lector que sirve de referencia es [**0.8.1**](releases/v0.8.1-publication.json). El desarrollo de 0.8.0 incorpora un cuaderno local, recuperación de marcas, colecciones y preparación de impresión. El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
 
 ## Extensiones adelantadas en 0.5.0
 

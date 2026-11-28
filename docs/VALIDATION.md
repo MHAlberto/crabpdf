@@ -2,6 +2,12 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
+## Entrega 0.8.2
+
+Windows x64 y x86 pasaron instalación, actualización desde 0.8.1, desinstalación y coexistencia. Ubuntu 24.04 verificó la instalación y purga del DEB y el registro por usuario del TAR. Linux y macOS abrieron PDF, EPUB, DjVu y CBZ en los entornos indicados.
+
+El [registro de publicación](releases/v0.8.2-publication.json) conserva los hashes de los archivos públicos y su procedencia. El [informe de validación](releases/v0.8.2-validation.json) documenta las pruebas de aceptación y sus límites.
+
 ## Entrega 0.8.1
 
 La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/44921345851) aprobó Windows x64 y x86, Ubuntu x64 y macOS Intel y Apple Silicon. En Windows verificó instalación, actualización desde 0.8.0 y desinstalación. La [matriz de empaquetado](https://github.com/MHAlberto/crabpdf/actions/runs/44921408638) abrió PDF, EPUB, DjVu y CBZ en los paquetes de Linux y macOS.

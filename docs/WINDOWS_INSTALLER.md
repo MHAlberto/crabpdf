@@ -1,6 +1,6 @@
 # Instalador de Windows
 
-La entrega pública actual es [0.8.1](https://github.com/MHAlberto/crabpdf/releases/tag/v0.8.1). Esta guía incluye los cambios de la candidata [0.8.2](releases/v0.8.2.md). [Índice](README.md) · [Desarrollo](DEVELOPMENT.md)
+La entrega pública actual es [0.8.2](https://github.com/MHAlberto/crabpdf/releases/tag/v0.8.2). [Índice](README.md) · [Desarrollo](DEVELOPMENT.md)
 
 ## Comportamiento
 
@@ -37,10 +37,10 @@ Test-Installer usa una carpeta y un perfil de prueba. Comprueba instalación con
 
 ## Firma y evidencia
 
-Los instaladores públicos 0.8.1 tienen estado **NotSigned**. No hay un certificado de firma disponible ni se declara una certificación independiente de seguridad.
+Los instaladores públicos 0.8.2 tienen estado **NotSigned**. No hay un certificado de firma disponible ni se declara una certificación independiente de seguridad.
 
 Para firmar se necesita una identidad válida de firma de código; `scripts/Sign-Windows.ps1` documenta los parámetros. El publicador admite exigir firma con `-RequireSignedInstaller`. No se sustituyen certificados reales por certificados que simulen confianza.
 
-El [registro de publicación](releases/v0.4.4-publication.json) conserva tamaños, hashes, commit de origen y validación CI de ambas arquitecturas. El [informe 0.4.0](history/RELEASE_0_4_0.md) conserva el ensayo anterior de actualización entre versiones.
+El [registro de publicación](releases/v0.8.2-publication.json) conserva tamaños, hashes, commit de origen y validación CI de ambas arquitecturas. El [informe 0.4.0](history/RELEASE_0_4_0.md) conserva el ensayo anterior de actualización entre versiones.
 
 La revisión del asistente, Explorer, Configuración y el icono visible se registra por separado del ensayo silencioso. Consulta la [evidencia de 0.8.2](releases/v0.8.2-validation.json).

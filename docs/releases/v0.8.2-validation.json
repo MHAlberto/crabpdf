@@ -334,7 +334,7 @@
       "evidence": "Dos tandas de cinco pares alternados sobre diez PDF. Segunda tanda sin compilaciones locales. La latencia p95 subió en la mediana con rangos solapados."
     }
   },
-  "public_release": "awaiting_explicit_authorization",
+  "public_release": "published",
   "linux": {
     "version": "0.8.2",
     "target": "x86_64-unknown-linux-gnu",
@@ -492,5 +492,6 @@
     "Revisión visual en Explorer y Configuración de Windows, incluido el doble clic y el icono con CrabPDF elegido explícitamente como lector PDF.",
     "Pruebas específicas en Windows 11 y en un sistema Windows 10 de 32 bits.",
     "Interacción directa con Nautilus, Dolphin y Thunar."
-  ]
+  ],
+  "publication_record": "v0.8.2-publication.json"
 }

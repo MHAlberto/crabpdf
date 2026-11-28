@@ -152,8 +152,8 @@ LangString SetupBusy ${LANG_ENGLISH} "CrabPDF is already being installed or unin
   ${If} $0 == ""
   ${OrIf} $0 == '${OPEN_COMMAND}'
   ${OrIf} $0 == '${LEGACY_OPEN_COMMAND}'
+    ; OpenWithProgids is shared with other apps and the other build.
     DeleteRegValue HKCU "Software\Classes\${EXT}\OpenWithProgids" "${ID}"
-    DeleteRegKey /ifempty HKCU "Software\Classes\${EXT}\OpenWithProgids"
     DeleteRegKey HKCU "Software\Classes\${ID}"
   ${EndIf}
 !macroend

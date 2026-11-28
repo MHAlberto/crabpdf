@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('x64','x86','both')][string]$Architecture='both', [switch]$SkipVisual, [switch]$DebugTests, [string]$ReportRoot='')
+param([ValidateSet('x64','x86','both')][string]$Architecture='both', [switch]$SkipVisual, [switch]$DebugTests, [switch]$BaseReaderOnly, [string]$ReportRoot='')
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $reportRoot=if($ReportRoot){[IO.Path]::GetFullPath($ReportRoot)}else{Join-Path $workspace 'artifacts/validation'}
@@ -36,6 +36,13 @@ try {
         $testArguments=@('test','--workspace','--lib','--bins','--tests','--locked','--offline','--target',$target)
         if (-not $DebugTests) { $testArguments+='--release' }
         $testArguments+=@('--','--include-ignored','--test-threads=1')
+        if ($BaseReaderOnly) {
+            $testArguments+=@(
+                '--skip','actual_native_package_runs_returns_latex_and_cancels_without_blocking_the_host',
+                '--skip','wasi_can_use_exchange_but_cannot_read_a_host_file',
+                '--skip','recognizes_text_from_a_pdf_region'
+            )
+        }
         Invoke-CargoCheck "$arch-tests" $testArguments
         $buildArguments=@('build','--locked','--offline','--release','--target',$target,'--bins')
         if (-not $SkipVisual) { $buildArguments+='--examples' }

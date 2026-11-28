@@ -266,18 +266,30 @@ fn supports_rar(tool: &Path) -> bool {
     if !output.status.success() {
         return false;
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let mut rar = false;
-    let mut rar5 = false;
-    for line in stdout
+    has_rar_decoders(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn has_rar_decoders(inventory: &str) -> bool {
+    // A DFSG build can recognize both container headers without carrying the
+    // non-free decompressors. Only the decoder inventory establishes support.
+    let Some((_, codecs)) = inventory.split_once("Codecs:") else {
+        return false;
+    };
+    let mut available = [false; 4];
+    for line in codecs
         .lines()
-        .take_while(|line| !line.starts_with("Codecs:"))
+        .take_while(|line| !line.starts_with("Hashers:"))
     {
-        let mut words = line.split_ascii_whitespace();
-        rar |= words.any(|word| word == "Rar");
-        rar5 |= line.split_ascii_whitespace().any(|word| word == "Rar5");
+        let decoder = match line.split_ascii_whitespace().last() {
+            Some("Rar1") => 0,
+            Some("Rar2") => 1,
+            Some("Rar3") => 2,
+            Some("Rar5") => 3,
+            _ => continue,
+        };
+        available[decoder] = true;
     }
-    rar && rar5
+    available.into_iter().all(|supported| supported)
 }
 
 fn supported_mimes() -> String {
@@ -415,6 +427,15 @@ mod tests {
         );
         assert!(desktop_exec(Path::new("/tmp/edición=v2/crabpdf")).is_err());
         assert!(desktop_exec(Path::new("/tmp/edición\nExec=otro/crabpdf")).is_err());
+    }
+
+    #[test]
+    fn listing_rar_formats_without_decoders_does_not_enable_cbr() {
+        let formats = "Formats:\n 0 F Rar rar\n 0 F Rar5 rar\nCodecs:\n";
+        assert!(!has_rar_decoders(formats));
+        let decoders = " 0 D 40301 Rar1\n 0 D 40302 Rar2\n 0 D 40303 Rar3\n 0 D 40305 Rar5\n";
+        assert!(has_rar_decoders(&format!("{formats}{decoders}Hashers:\n")));
+        assert!(!has_rar_decoders(&format!("{formats}Hashers:\n{decoders}")));
     }
 
     #[test]

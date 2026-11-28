@@ -46,7 +46,7 @@ $djvu=Get-Verified 'djvulibre-real.exe' 'https://downloads.sourceforge.net/proje
 $djvuSource=Get-Verified 'djvulibre-3.5.29.tar.gz' 'https://downloads.sourceforge.net/project/djvu/DjVuLibre/3.5.29/djvulibre-3.5.29.tar.gz' 'D3B4B03AE2BDCA8516A36EF6EB27B777F0528C9EDA26745D9962824A3FDFECCF'
 $tiff=Get-Verified 'tiff-4.0.10.tar.gz' 'https://download.osgeo.org/libtiff/tiff-4.0.10.tar.gz' '2C52D11CCAF767457DB0C46795D9C7D1A8D8F76F68B0B800A3DFE45786B996E4'
 $jpeg=Get-Verified 'jpegsrc.v6b.tar.gz' 'https://www.ijg.org/files/jpegsrc.v6b.tar.gz' '75C3EC241E9996504FE02A9ED4D12F16B74ADE713972F3DB9E65CE95CD27E35D'
-$zlib=Get-Verified 'zlib-1.2.11.tar.gz' 'https://zlib.net/fossils/zlib-1.2.11.tar.gz' 'C3E5E9FDD5004DCB542FEDA5EE4F0FF0744628BAF8ED2DD5D66F8CA1197CB1A1'
+$zlib=Get-Verified 'zlib-1.2.11.tar.gz' 'https://www.zlib.net/fossils/zlib-1.2.11.tar.gz' 'C3E5E9FDD5004DCB542FEDA5EE4F0FF0744628BAF8ED2DD5D66F8CA1197CB1A1' @('https://zlib.net/fossils/zlib-1.2.11.tar.gz')
 $bootstrap=Get-Verified '7zr.exe' 'https://www.7-zip.org/a/7zr.exe' '256FECA8E274E5DA655E2A284FABAFD9F554365EB164862089DACD4E8276D282'
 # 7zr only bootstraps the verified 7-Zip archive; it is not included in the reader.
 & (Join-Path $downloads '7zr.exe') e $seven "-o$tools" '7z.exe' '7z.dll' 'License.txt' -y | Out-Null

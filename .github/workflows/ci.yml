@@ -144,7 +144,33 @@ jobs:
       - name: Prepare Windows format decoders and samples
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/Get-FormatTools.ps1; ./scripts/New-FormatSamples.ps1
+        run: |
+          # The upstream zlib host can return a browser challenge to GitHub runners.
+          # Reuse the identical source from our published, checksum-pinned bundle.
+          $source = 'native/format-downloads/zlib-1.2.11.tar.gz'
+          if (!(Test-Path -LiteralPath $source)) {
+            $published = Get-Content -Raw 'docs/releases/v0.8.1-publication.json' | ConvertFrom-Json
+            $bundle = @($published.assets | Where-Object name -eq 'crabpdf-0.8.1-format-tools-sources.zip')
+            if ($bundle.Count -ne 1) { throw 'Falta el archivo de fuentes publicado.' }
+            $archive = Join-Path $env:RUNNER_TEMP $bundle[0].name
+            Invoke-WebRequest -Uri $bundle[0].url -OutFile $archive -MaximumRetryCount 3
+            if ((Get-Item -LiteralPath $archive).Length -ne $bundle[0].bytes -or
+                (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $bundle[0].sha256) {
+              throw 'El archivo de fuentes no coincide con el manifiesto publicado.'
+            }
+            New-Item -ItemType Directory -Force (Split-Path $source) | Out-Null
+            $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+            try {
+              $entry = $zip.GetEntry('crabpdf-0.8.1-format-tools-sources/zlib-1.2.11.tar.gz')
+              if (!$entry) { throw 'Falta la fuente de zlib en el archivo publicado.' }
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $PWD $source))
+            } finally {
+              $zip.Dispose()
+            }
+            Remove-Item -LiteralPath $archive
+          }
+          ./scripts/Get-FormatTools.ps1
+          ./scripts/New-FormatSamples.ps1
       - name: Format and annotation engine tests
         if: runner.os == 'Windows'
         env:

@@ -10,6 +10,8 @@ Ofrece acceso en Inicio, acceso de escritorio opcional y registro de formatos pa
 
 Cada arquitectura conserva su identificador PDF, `CrabPDF.x64` o `CrabPDF.x86`. El instalador registra sus formatos y capacidades en HKCU, donde Windows comparte las claves de asociaciones entre procesos x86 y x64. Cada desinstalador retira únicamente las entradas de su arquitectura. Sigue disponible el registro de archivos por separado mediante **Abrir con** en Windows.
 
+El helper que confirma el reemplazo incluye un manifiesto `asInvoker` y se ejecuta con los permisos del instalador por usuario, también en x86 bajo WOW64. [Detección de instaladores de Windows](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/architecture)
+
 El payload contiene el mismo lector, PDFium, conversores y licencias que el ZIP portable, más los avisos de NSIS. No descarga componentes durante la instalación. El desinstalador conserva preferencias, marcas y archivos que no pertenecen a la distribución.
 
 Para actualizar desde CrabPDF, abre **Ayuda → Buscar actualizaciones…**. La app descarga y verifica el instalador de la arquitectura en uso y lo abre en modo de actualización. El instalador espera a que CrabPDF se cierre y usa la ubicación y las opciones de integración registradas. Reemplaza los archivos del paquete y conserva el perfil y los archivos ajenos. Si el ejecutable sigue bloqueado, ofrece reintentar después de cerrar las demás ventanas.

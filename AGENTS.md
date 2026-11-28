@@ -4,7 +4,7 @@ Estas instrucciones se aplican a todo el proyecto. Las instrucciones explícitas
 
 ## Objetivo y alcance acordado
 
-- CrabPDF es un lector de escritorio local, rápido y ligero, desarrollado principalmente en Rust. La versión en desarrollo es **0.8.1** y la última publicación de paquetes es **0.8.1**, con instaladores/portables Windows, DEB/TAR Ubuntu/Linux y los paquetes macOS documentados en la publicación. No es 1.0.
+- CrabPDF es un lector de escritorio local, rápido y ligero, desarrollado principalmente en Rust. La versión en desarrollo es **0.8.2** y la última publicación de paquetes es **0.8.1**, con instaladores/portables Windows, DEB/TAR Ubuntu/Linux y los paquetes macOS documentados en la publicación. No es 1.0.
 - **V1:** todas las funciones y detalles visibles de la revisión de SumatraPDF fijada en `docs/parity/reference.json`, con equivalentes comprobados por plataforma. Un botón, una extensión reconocida o una compilación correcta no demuestran paridad.
 - **Extensiones 0.5:** el usuario autorizó adelantar la base de paquetes independientes y APIs en Rust. El SDK `crabpdf-extension-api` y el host usan procesos nativos con protocolo versionado. El catálogo de GitHub Pages instala paquetes por código. OCR LaTeX y Pomodoro se distribuyen como paquetes opcionales. El código de aplicación nuevo se escribe en Rust. El motor OCR opcional conserva Python. El host admite WASI mediante un runtime externo y conserva el backend nativo para los paquetes existentes. Mantener los objetivos de paridad V1 con su evidencia propia. Ver `docs/EXTENSIONS.md`.
 - Sistemas objetivo: Windows 10 x64 y x86, Windows 11 x64 y ejecución de la app x86 bajo WOW64, Linux de distribuciones populares y macOS Intel/Apple Silicon. Windows 11 no tiene una edición de SO x86. Ver `docs/V1_PLAN.md` para la matriz y sus límites de evidencia.
@@ -40,7 +40,7 @@ El backlog es trabajo pendiente, no código existente. No usar el número de ide
 | `src/ui/` | Interfaz; `mod.rs` coordina, `viewer.rs` dibuja/interactúa, `panels.rs` presenta controles. |
 | `crates/application/src/commands.rs`, `docs/actions.csv` | Acciones de aplicación y documentación de atajos. |
 | `crates/runtime/src/covers.rs`, `src/ui/home.rs` | Portadas e Inicio. |
-| `build.rs`, `src/branding.rs`, `crabpdf-logo.svg` | Iconos y recursos nativos. |
+| `build.rs`, `src/branding.rs`, `assets/crabpdf-*.svg` | Iconos y recursos nativos. |
 | `tests/`, `examples/*smoke.rs`, `scripts/` | Regresiones, recorridos gráficos y distribución local. |
 
 ## Reglas de implementación
@@ -67,11 +67,11 @@ Para código Rust, desde la raíz:
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --locked --offline --all-targets -- -D warnings
-cargo test --locked --offline
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
 ```
 
-`--offline` presupone dependencias ya descargadas. No cambiar versiones para resolver una falta de caché. El toolchain está fijado en `rust-toolchain.toml`; `Cargo.lock` forma parte de la entrega. La discrepancia entre MSRV 1.95 y toolchain 1.96 está pendiente de resolver, no de asumir compatible.
+Añadir `--offline` cuando la caché de dependencias esté disponible y el entorno limite la red. No cambiar versiones para resolver una falta de caché. El toolchain está fijado en `rust-toolchain.toml`; `Cargo.lock` forma parte de la entrega. La discrepancia entre MSRV 1.95 y toolchain 1.96 está pendiente de resolver, no de asumir compatible.
 
 Las 14 pruebas de integración nativas de `native_pdf` y `formats_and_marks`, `annotation_sync` (prueba real entre procesos y su ayudante) e `import_recovery` están ignoradas por defecto; `cargo test` solo no las ejecuta. Con PDFium de la arquitectura correcta y decodificadores preparados:
 
@@ -89,6 +89,7 @@ cargo test --locked --offline --test import_recovery -- --ignored --test-threads
 - Para cambios que se van a distribuir en Windows, usar `scripts/Test-Local.ps1` (x64 y x86); requiere escritorio interactivo y bibliotecas nativas. Después `scripts/Pack-Portable.ps1 -Architecture x64`/`x86` y `scripts/Verify-Portable.ps1` según sus parámetros documentados.
 - Para Linux x64, compilar con Rust 1.96.0 y bibliotecas X11/Wayland en un entorno con glibc 2.36, compilar MuPDF/libmobi con `scripts/Build-LinuxFormatTools.sh`, exportar los textos de Cargo con `python3 scripts/Export-RustLicenses.py` y ejecutar `bash scripts/Pack-Linux.sh`. Comprobar la instalación del `.deb` y su `SHA256SUMS` en Ubuntu 24.04 limpio; ejecutar `formats_and_marks` y el recorrido `visual_smoke` con Xvfb. El tar requiere DjVuLibre y 7-Zip del sistema. Un CLI que imprime `--help` no acredita la interfaz.
 - Aislar preferencias, datos y fixtures de prueba dentro de `artifacts/`. No probar sobre documentos personales ni borrar preferencias reales. Restaurar variables de entorno al terminar.
+- Para asociaciones, comprobar la instalación de ambas arquitecturas en un perfil de pruebas y conservar el lector predeterminado. La verificación del registro y los recursos se complementa con una revisión de Explorer y Configuración. En Linux, usar un directorio XDG aislado para registrar y retirar TAR y un entorno desechable para instalar y purgar el DEB.
 - Para cambios solo documentales, verificar rutas, CSV, referencias y coherencia; no recompilar todos los motores sin necesidad.
 - Conservar informes históricos de validación. Guardar resultados nuevos con fecha, plataforma, hashes y comandos; no sustituir pruebas faltantes por resultados de otra versión o sistema.
 - X86 bajo WOW64 no verifica un SO x86; compilar para macOS/Linux no demuestra que abra formatos, imprima o funcione con lectores de pantalla.

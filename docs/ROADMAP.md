@@ -120,6 +120,10 @@ V1 requiere inventario exhaustivo, paridad funcional y visual verificada, difere
 
 La última entrega pública documentada del lector es [**0.7.0**](releases/v0.7.0-publication.json). R09 se completó como extracción de arquitectura; la paridad funcional y la aceptación cuantitativa A00/A07 siguen abiertas. [Resultados y límites actuales](VALIDATION.md).
 
+## Integración nativa
+
+La 0.8.2 cubre el registro por usuario en Windows y el registro freedesktop en Linux. La reutilización de procesos sigue pendiente de un diseño que conserve los perfiles separados, las ventanas deliberadamente independientes y la recuperación después de cierres inesperados. [Criterios y evidencia de 0.8.2](releases/v0.8.2.md).
+
 ## Versión 2: extensiones opcionales en Rust y WebAssembly
 
 La v2 añade capacidad de ampliar o modificar el comportamiento de la v1 conservando su instalación y lectura básica ligeras. La ruta preferida es escribir plugins en Rust y compilarlos a WebAssembly.

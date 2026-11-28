@@ -7,7 +7,12 @@ Unicode true
 !include "Sections.nsh"
 !define PRODUCT_KEY "Software\CrabPDF\Installations\${ARCH}"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CrabPDF-${ARCH}"
-!define OPENWITH_KEY "Software\Classes\CrabPDF.${ARCH}"
+!define PROGID "CrabPDF.${ARCH}"
+!define APP_NAME "CrabPDF (${ARCH})"
+!define CAPABILITIES_KEY "${PRODUCT_KEY}\Capabilities"
+!define REGISTERED_APPS_KEY "Software\RegisteredApplications"
+!define OPEN_COMMAND '"$INSTDIR\crabpdf.exe" -- "%1"'
+!define LEGACY_OPEN_COMMAND '"$INSTDIR\crabpdf.exe" "%1"'
 Name "CrabPDF ${VERSION} (${ARCH})"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\CrabPDF-${ARCH}"
@@ -25,6 +30,7 @@ ShowUninstDetails show
 Var IsUpdate
 Var StageDir
 Var CommitResult
+Var AssociationConflict
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "CrabPDF"
 VIAddVersionKey /LANG=1033 "FileDescription" "CrabPDF installer (${ARCH})"
@@ -78,8 +84,10 @@ LangString MenuName ${LANG_SPANISH} "Acceso en el menú Inicio"
 LangString MenuName ${LANG_ENGLISH} "Start menu shortcut"
 LangString DesktopName ${LANG_SPANISH} "Acceso en el escritorio"
 LangString DesktopName ${LANG_ENGLISH} "Desktop shortcut"
-LangString OpenWithName ${LANG_SPANISH} "Mostrar en Abrir con para archivos PDF"
-LangString OpenWithName ${LANG_ENGLISH} "Show in Open with for PDF files"
+LangString OpenWithName ${LANG_SPANISH} "Registrar como lector de PDF y libros"
+LangString OpenWithName ${LANG_ENGLISH} "Register as a PDF and ebook reader"
+LangString AssociationError ${LANG_SPANISH} "No se completó el registro de asociaciones de CrabPDF."
+LangString AssociationError ${LANG_ENGLISH} "CrabPDF file association registration did not complete."
 LangString UnsafePath ${LANG_SPANISH} "Elige una carpeta nueva o una instalación CrabPDF de la misma arquitectura."
 LangString UnsafePath ${LANG_ENGLISH} "Choose a new folder or a CrabPDF installation of the same architecture."
 LangString CloseReader ${LANG_SPANISH} "Cierra CrabPDF antes de actualizar o desinstalar y vuelve a intentarlo."
@@ -104,6 +112,104 @@ LangString SetupBusy ${LANG_ENGLISH} "CrabPDF is already being installed or unin
   ${EndIf}
 !macroend
 
+; Software and the non-COM parts of Software\Classes under HKCU are shared
+; between WOW64 views. Both builds are named crabpdf.exe, so use each build's
+; ProgIDs for Open With instead of sharing Classes\Applications\crabpdf.exe.
+!macro EachAssociation ACTION
+  !insertmacro ${ACTION} ".pdf"  "${PROGID}"      "PDF document" 210 -102
+  !insertmacro ${ACTION} ".epub" "${PROGID}.epub" "EPUB ebook"    211 0
+  !insertmacro ${ACTION} ".djvu" "${PROGID}.djvu" "DjVu document" 212 0
+  !insertmacro ${ACTION} ".djv"  "${PROGID}.djv"  "DjVu document" 212 0
+  !insertmacro ${ACTION} ".cbz"  "${PROGID}.cbz"  "Comic book"   213 0
+  !insertmacro ${ACTION} ".cbr"  "${PROGID}.cbr"  "Comic book"   213 0
+  !insertmacro ${ACTION} ".cb7"  "${PROGID}.cb7"  "Comic book"   213 0
+  !insertmacro ${ACTION} ".cbt"  "${PROGID}.cbt"  "Comic book"   213 0
+!macroend
+
+!macro CheckAssociation EXT ID LABEL RESOURCE ICON
+  ReadRegStr $0 HKCU "Software\Classes\${ID}\shell\open\command" ""
+  ${If} $0 != ""
+  ${AndIf} $0 != '${OPEN_COMMAND}'
+  ${AndIf} $0 != '${LEGACY_OPEN_COMMAND}'
+    StrCpy $AssociationConflict 1
+  ${EndIf}
+!macroend
+
+!macro WriteAssociation EXT ID LABEL RESOURCE ICON
+  WriteRegStr HKCU "Software\Classes\${ID}" "" "${LABEL}"
+  WriteRegStr HKCU "Software\Classes\${ID}" "FriendlyTypeName" "@$INSTDIR\crabpdf.exe,-${RESOURCE}"
+  WriteRegStr HKCU "Software\Classes\${ID}\DefaultIcon" "" '"$INSTDIR\crabpdf.exe",${ICON}'
+  WriteRegStr HKCU "Software\Classes\${ID}\Application" "ApplicationName" "${APP_NAME}"
+  WriteRegStr HKCU "Software\Classes\${ID}\Application" "ApplicationIcon" '"$INSTDIR\crabpdf.exe",0'
+  WriteRegStr HKCU "Software\Classes\${ID}\shell" "" "open"
+  WriteRegStr HKCU "Software\Classes\${ID}\shell\open\command" "" '${OPEN_COMMAND}'
+  WriteRegStr HKCU "Software\Classes\${EXT}\OpenWithProgids" "${ID}" ""
+  WriteRegStr HKCU "${CAPABILITIES_KEY}\FileAssociations" "${EXT}" "${ID}"
+!macroend
+
+!macro RemoveAssociation EXT ID LABEL RESOURCE ICON
+  ReadRegStr $0 HKCU "Software\Classes\${ID}\shell\open\command" ""
+  ${If} $0 == ""
+  ${OrIf} $0 == '${OPEN_COMMAND}'
+  ${OrIf} $0 == '${LEGACY_OPEN_COMMAND}'
+    DeleteRegValue HKCU "Software\Classes\${EXT}\OpenWithProgids" "${ID}"
+    DeleteRegKey /ifempty HKCU "Software\Classes\${EXT}\OpenWithProgids"
+    DeleteRegKey HKCU "Software\Classes\${ID}"
+  ${EndIf}
+!macroend
+
+!macro VerifyRemovedAssociation EXT ID LABEL RESOURCE ICON
+  ReadRegStr $0 HKCU "Software\Classes\${EXT}\OpenWithProgids" "${ID}"
+  ${IfNot} ${Errors}
+    StrCpy $AssociationConflict 1
+  ${EndIf}
+!macroend
+
+!macro ApplyAssociations SELECTED
+  ClearErrors
+  ReadRegStr $0 HKCU "${PRODUCT_KEY}" "InstallLocation"
+  ${If} $0 != "$INSTDIR"
+    SetErrors
+  ${Else}
+    StrCpy $AssociationConflict 0
+    ${If} ${SELECTED} == 1
+      ; Check all ProgIDs before writing any of them.
+      !insertmacro EachAssociation CheckAssociation
+      ClearErrors
+      ${If} $AssociationConflict == 1
+        SetErrors
+      ${Else}
+        WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationName" "${APP_NAME}"
+        WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationDescription" "Read PDFs, ebooks and comics with CrabPDF."
+        WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationIcon" '"$INSTDIR\crabpdf.exe",0'
+        !insertmacro EachAssociation WriteAssociation
+        ${IfNot} ${Errors}
+          WriteRegStr HKCU "${REGISTERED_APPS_KEY}" "${APP_NAME}" "${CAPABILITIES_KEY}"
+        ${EndIf}
+      ${EndIf}
+    ${Else}
+      ReadRegStr $0 HKCU "${REGISTERED_APPS_KEY}" "${APP_NAME}"
+      ${If} $0 == "${CAPABILITIES_KEY}"
+        DeleteRegValue HKCU "${REGISTERED_APPS_KEY}" "${APP_NAME}"
+      ${EndIf}
+      DeleteRegKey HKCU "${CAPABILITIES_KEY}"
+      !insertmacro EachAssociation RemoveAssociation
+      ; Deleting absent values is expected. Check whether named registrations remain.
+      !insertmacro EachAssociation VerifyRemovedAssociation
+      ReadRegStr $0 HKCU "${REGISTERED_APPS_KEY}" "${APP_NAME}"
+      ${If} $0 == "${CAPABILITIES_KEY}"
+        StrCpy $AssociationConflict 1
+      ${EndIf}
+      ClearErrors
+      ${If} $AssociationConflict == 1
+        SetErrors
+      ${EndIf}
+    ${EndIf}
+    ; SHCNE_ASSOCCHANGED, SHCNF_IDLIST. Invalidate Explorer's association cache.
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  ${EndIf}
+!macroend
+
 ; Sections precede callbacks so their numeric identifiers are defined.
 Section "$(ReaderName)" READER
   SectionIn RO
@@ -124,6 +230,7 @@ Section "$(ReaderName)" READER
   WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "Product" "CrabPDF"
   WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "Architecture" "${ARCH}"
   WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "Version" "${VERSION}"
+  WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "AssociationMaintenance" "1"
   Call WriteStagedIntegration
   WriteUninstaller "$StageDir\uninstall.exe"
   IfErrors stage_failed
@@ -152,6 +259,7 @@ Section "$(ReaderName)" READER
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" ${INSTALLED_KIB}
+  Call ApplyInstalledAssociations
 SectionEnd
 Section "$(MenuName)" MENU
   CreateDirectory "$SMPROGRAMS\CrabPDF (${ARCH})"
@@ -162,12 +270,8 @@ Section /o "$(DesktopName)" DESKTOP
   CreateShortcut "$DESKTOP\CrabPDF (${ARCH}).lnk" "$INSTDIR\crabpdf.exe"
   WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "Desktop" "1"
 SectionEnd
-Section /o "$(OpenWithName)" OPENWITH
-  WriteRegStr HKCU "${OPENWITH_KEY}" "" "CrabPDF PDF"
-  WriteRegStr HKCU "${OPENWITH_KEY}\DefaultIcon" "" "$INSTDIR\crabpdf.exe,0"
-  WriteRegStr HKCU "${OPENWITH_KEY}\shell\open\command" "" '"$INSTDIR\crabpdf.exe" "%1"'
-  WriteRegStr HKCU "Software\Classes\.pdf\OpenWithProgids" "CrabPDF.${ARCH}" ""
-  WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith" "1"
+Section "$(OpenWithName)" OPENWITH
+  ; Applied to either state by the reader section after its staged commit.
 SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
 !insertmacro MUI_DESCRIPTION_TEXT ${READER} "PDF, EPUB, cómics y otros formatos. Incluye motor, herramientas y licencias."
@@ -175,6 +279,16 @@ SectionEnd
 !insertmacro MUI_DESCRIPTION_TEXT ${DESKTOP} "Crea un acceso directo para tu usuario."
 !insertmacro MUI_DESCRIPTION_TEXT ${OPENWITH} "Añade una opción sin cambiar tu lector predeterminado."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Function ApplyInstalledAssociations
+  SectionGetFlags ${OPENWITH} $R0
+  IntOp $R0 $R0 & ${SF_SELECTED}
+  !insertmacro ApplyAssociations $R0
+  ${If} ${Errors}
+    DetailPrint "$(AssociationError)"
+    SetErrorLevel 7
+  ${EndIf}
+FunctionEnd
 
 Function WriteStagedIntegration
   SectionGetFlags ${MENU} $1
@@ -262,6 +376,11 @@ Function .onInit
     SectionSetFlags ${DESKTOP} 0
     SectionSetFlags ${OPENWITH} 0
   ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/NOASSOCIATIONS" $1
+  ${IfNot} ${Errors}
+    SectionSetFlags ${OPENWITH} 0
+  ${EndIf}
 FunctionEnd
 
 Function SkipForUpdate
@@ -328,6 +447,13 @@ Function ValidateDestination
     SetErrorLevel 3
     Abort
   ${EndIf}
+  ReadRegStr $0 HKCU "${PRODUCT_KEY}" "InstallLocation"
+  ${If} $0 != ""
+  ${AndIf} $0 != "$INSTDIR"
+    MessageBox MB_OK|MB_ICONSTOP "$(UnsafePath)" /SD IDOK
+    SetErrorLevel 3
+    Abort
+  ${EndIf}
   IfFileExists "$INSTDIR\." 0 valid
   ReadINIStr $0 "$INSTDIR\crabpdf-install.ini" "CrabPDF" "Architecture"
   ReadINIStr $1 "$INSTDIR\crabpdf-install.ini" "CrabPDF" "Product"
@@ -350,6 +476,38 @@ Function un.onInit
   ${OrIf} $1 != "${ARCH}"
     SetErrorLevel 3
     Abort
+  ${EndIf}
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ASSOCIATIONS=" $R1
+  ${IfNot} ${Errors}
+    ReadINIStr $0 "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationMaintenance"
+    ReadINIStr $1 "$INSTDIR\crabpdf-install.ini" "CrabPDF" "Version"
+    ${If} $0 != "1"
+    ${OrIf} $1 != "${VERSION}"
+      SetErrorLevel 7
+      Quit
+    ${EndIf}
+    ${If} $R1 == "on"
+      StrCpy $R0 1
+    ${ElseIf} $R1 == "off"
+      StrCpy $R0 0
+    ${Else}
+      SetErrorLevel 7
+      Quit
+    ${EndIf}
+    IfFileExists "$INSTDIR\crabpdf.exe" 0 association_failed
+    !insertmacro ApplyAssociations $R0
+    ${IfNot} ${Errors}
+      WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith" "$R0"
+      ${IfNot} ${Errors}
+        SetErrorLevel 0
+        Quit
+      ${EndIf}
+    ${EndIf}
+    association_failed:
+    SetErrorLevel 7
+    Quit
   ${EndIf}
   IfFileExists "$INSTDIR\crabpdf.exe" 0 unlocked
   ClearErrors
@@ -375,11 +533,7 @@ Section "Uninstall"
   ${If} $0 == "1"
     Delete "$DESKTOP\CrabPDF (${ARCH}).lnk"
   ${EndIf}
-  ReadRegStr $0 HKCU "${OPENWITH_KEY}\shell\open\command" ""
-  ${If} $0 == '"$INSTDIR\crabpdf.exe" "%1"'
-    DeleteRegValue HKCU "Software\Classes\.pdf\OpenWithProgids" "CrabPDF.${ARCH}"
-    DeleteRegKey HKCU "${OPENWITH_KEY}"
-  ${EndIf}
+  !insertmacro ApplyAssociations 0
   Delete "$INSTDIR\crabpdf-install.ini"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

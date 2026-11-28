@@ -50,6 +50,8 @@ Abre **Extensiones → Gestor de extensiones → Catálogo**, escribe el código
 
 ## Desarrollo
 
+La rama de 0.8.2 prepara la integración con el explorador de Windows y los escritorios Linux. Consulta el procedimiento para registrar CrabPDF y elegirlo como lector PDF. [Notas de la candidata](docs/releases/v0.8.2.md) · [Integración con el sistema](docs/USAGE.md#integración-con-el-sistema)
+
 La versión 0.8.1 integra las herramientas en el visor y añade Estadísticas y Guía de lectura. [Cambios de 0.8.1](docs/releases/v0.8.1.md) · [Captura de Pomodoro](docs/screenshots/0.8.1-pomodoro.png).
 
 El lector y la API se desarrollan en Rust. La interfaz usa egui/eframe y la lectura de PDF usa PDFium. La web usa HTML, CSS y JavaScript nativos.

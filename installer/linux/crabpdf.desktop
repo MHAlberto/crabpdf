@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CrabPDF
+Comment=Local document reader
+Comment[es]=Lector local de documentos
+Exec=/usr/bin/crabpdf -- %F
+TryExec=/usr/bin/crabpdf
+Icon=crabpdf
+Categories=Office;Viewer;
+MimeType=application/pdf;application/epub+zip;image/vnd.djvu;application/x-cbr;application/x-cbz;
+Terminal=false

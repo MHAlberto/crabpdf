@@ -5,6 +5,7 @@ use std::path::Path;
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/crabpdf-logo.svg");
+    println!("cargo:rerun-if-changed=assets/crabpdf-document.svg");
     println!("cargo:rerun-if-changed=build.rs");
     let output = env::var_os("OUT_DIR").expect("Cargo must provide OUT_DIR");
     let output = Path::new(&output);
@@ -15,23 +16,6 @@ fn main() {
     fs::write(output.join("crabpdf.png"), &png).expect("Cannot write the native icon");
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        let sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-        let images: Vec<_> = sizes.iter().map(|&size| render_icon(&tree, size)).collect();
-        let mut ico = vec![0, 0, 1, 0];
-        ico.extend_from_slice(&(sizes.len() as u16).to_le_bytes());
-        let mut offset = (6 + sizes.len() * 16) as u32;
-        for (&size, image) in sizes.iter().zip(&images) {
-            let dimension = if size == 256 { 0 } else { size as u8 };
-            ico.extend_from_slice(&[dimension, dimension, 0, 0]);
-            ico.extend_from_slice(&1_u16.to_le_bytes());
-            ico.extend_from_slice(&32_u16.to_le_bytes());
-            ico.extend_from_slice(&(image.len() as u32).to_le_bytes());
-            ico.extend_from_slice(&offset.to_le_bytes());
-            offset += image.len() as u32;
-        }
-        for image in images {
-            ico.extend_from_slice(&image);
-        }
         for (name, width, height, sidebar) in [
             ("installer-header.bmp", 150, 57, false),
             ("installer-sidebar.bmp", 164, 314, true),
@@ -43,7 +27,15 @@ fn main() {
             .expect("Cannot write installer branding");
         }
         let icon_path = output.join("crabpdf.ico");
-        fs::write(&icon_path, ico).expect("Cannot write the Windows icon");
+        fs::write(&icon_path, render_ico(&tree)).expect("Cannot write the Windows icon");
+        let document = usvg::Tree::from_data(
+            include_bytes!("assets/crabpdf-document.svg"),
+            &usvg::Options::default(),
+        )
+        .expect("The CrabPDF document icon must be a valid SVG");
+        let document_path = output.join("crabpdf-document.ico");
+        fs::write(&document_path, render_ico(&document)).expect("Cannot write the PDF icon");
+        let document_path = document_path.to_string_lossy().replace('\\', "/");
         let icon_path = icon_path.to_string_lossy().replace('\\', "/");
         let version = env::var("CARGO_PKG_VERSION").expect("Cargo must provide the version");
         let file_version = format!(
@@ -57,6 +49,14 @@ fn main() {
             &resource,
             format!(
                 r#"1 ICON "{icon_path}"
+102 ICON "{document_path}"
+STRINGTABLE
+BEGIN
+    210 "PDF document"
+    211 "EPUB document"
+    212 "DjVu document"
+    213 "Comic book"
+END
 1 VERSIONINFO
 FILEVERSION {file_version}
 PRODUCTVERSION {file_version}
@@ -91,6 +91,27 @@ END
             .manifest_required()
             .expect("Cannot embed the CrabPDF icon and version in the executable");
     }
+}
+
+fn render_ico(tree: &usvg::Tree) -> Vec<u8> {
+    let sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+    let images: Vec<_> = sizes.iter().map(|&size| render_icon(tree, size)).collect();
+    let mut ico = vec![0, 0, 1, 0];
+    ico.extend_from_slice(&(sizes.len() as u16).to_le_bytes());
+    let mut offset = (6 + sizes.len() * 16) as u32;
+    for (&size, image) in sizes.iter().zip(&images) {
+        let dimension = if size == 256 { 0 } else { size as u8 };
+        ico.extend_from_slice(&[dimension, dimension, 0, 0]);
+        ico.extend_from_slice(&1_u16.to_le_bytes());
+        ico.extend_from_slice(&32_u16.to_le_bytes());
+        ico.extend_from_slice(&(image.len() as u32).to_le_bytes());
+        ico.extend_from_slice(&offset.to_le_bytes());
+        offset += image.len() as u32;
+    }
+    for image in images {
+        ico.extend_from_slice(&image);
+    }
+    ico
 }
 
 fn render_icon(tree: &usvg::Tree, size: u32) -> Vec<u8> {

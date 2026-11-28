@@ -47,6 +47,12 @@ El cambio de marcas incrementa la revisión. Las imágenes anteriores se conserv
 
 En fullscreen, el visor usa el área cliente y muestra controles flotantes sólo cuando corresponden. Se conservan la restauración normal/maximizada, ambos estilos de barra y las preferencias de ventana. La verificación de geometría nativa se realiza con `Test-WindowGeometry.ps1`; una captura egui por sí sola no mide el cliente del SO.
 
+## Integración con el sistema
+
+`src/desktop/integration/` adapta el registro de archivos y la consulta del lector PDF a cada sistema. Preferencias presenta estos estados y solicita las acciones. Windows usa el registro por usuario y el modo de mantenimiento del instalador. Linux comparte el recurso freedesktop entre el paquete DEB y el registro optativo de la edición TAR. La apertura del sistema entra por `LaunchOptions` y converge en `ReaderApp::open_path`, igual que la apertura manual.
+
+Cada ventana conserva su propio estado y trabajador de documentos. Reutilizar procesos requiere arbitrar quién inicia cada perfil, autenticar IPC local en ambos sistemas y probar recuperación y persistencia después de un fallo. Queda para una versión posterior.
+
 ## Trabajo en segundo plano y recursos
 
 Un hilo es dueño de todos los documentos y handles PDFium. La aplicación intercambia solicitudes/eventos tipados, incluyendo documento, revisión de raster y generación de búsqueda. No se amplía el pool PDFium durante esta migración.

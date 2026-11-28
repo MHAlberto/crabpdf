@@ -20,7 +20,7 @@ pub fn new_window_with_paths(
     }
     command.env("CRABPDF_DATA_DIR", &paths.data);
     if let Some(path) = path {
-        command.arg(path);
+        command.arg("--").arg(path);
     }
     command.spawn().map_err(platform_error)?;
     Ok(())

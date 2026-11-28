@@ -13,7 +13,7 @@ output="${1:-$root/artifacts/packages}"
 output="$(realpath -m -- "$output")"
 case "$output" in "$root"/*) ;; *) echo 'La salida debe quedar dentro del proyecto.' >&2; exit 1 ;; esac
 
-for command in readelf dpkg-deb sha256sum tar; do
+for command in readelf dpkg-deb desktop-file-validate sha256sum tar; do
     command -v "$command" >/dev/null || { echo "Falta $command" >&2; exit 1; }
 done
 test -f "$binary" && test -f "$native/libpdfium.so" && test -d "$licenses" || {
@@ -84,8 +84,33 @@ sudo apt install djvulibre-bin 7zip
 ```
 
 El paquete `.deb` declara estas dependencias y las resuelve al instalarse con `apt`.
+El DEB anuncia PDF, EPUB, DjVu y CBZ. Para abrir CBR manualmente en Ubuntu,
+instala también el complemento 7zip-rar desde Multiverse.
 Otros sistemas pueden usar nombres distintos para `ddjvu`, `djvutoxml` y `7z`.
 Los documentos se procesan localmente.
+
+## Integración opcional del TAR
+
+Desde la carpeta extraída, ejecuta:
+
+```sh
+./crabpdf --register-integration
+```
+
+El registro para tu usuario añade CrabPDF portátil a «Abrir con» según los
+decodificadores disponibles. Requiere `update-desktop-database` (paquete
+`desktop-file-utils`) para actualizar la caché. Para PDF predeterminado, usa
+«Abrir con» en tu gestor de archivos y elige recordarlo. Si mueves la carpeta,
+elimina el registro desde la ubicación anterior y regístralo de nuevo.
+
+Para quitar la entrada e icono de esa copia sin borrar tus documentos o
+preferencias:
+
+```sh
+./crabpdf --remove-integration
+```
+
+Ejecutar `./crabpdf` normalmente mantiene el modo portátil.
 Esta es una versión de desarrollo __VERSION__, no la paridad 1.0 de SumatraPDF.
 EOF
 sed -i "s/__VERSION__/$version/g" "$app/INSTALL-LINUX.md"
@@ -105,23 +130,17 @@ exec /opt/crabpdf/crabpdf "$@"
 EOF
 chmod 755 "$deb/usr/bin/crabpdf"
 cp "$root/assets/crabpdf-logo.svg" "$deb/usr/share/icons/hicolor/scalable/apps/crabpdf.svg"
-cat > "$deb/usr/share/applications/crabpdf.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=CrabPDF
-Comment=Lector local de documentos
-Exec=crabpdf %F
-Icon=crabpdf
-Categories=Office;Viewer;
-MimeType=application/pdf;application/epub+zip;image/vnd.djvu;application/x-cbr;application/x-cbz;
-Terminal=false
-EOF
+# Ubuntu's DFSG 7zip needs its optional Multiverse plugin to expand RAR.
+# Keep the DEB installable with Universe and only announce its guaranteed formats.
+sed '/^MimeType=/s|application/x-cbr;||' "$root/installer/linux/crabpdf.desktop" \
+    > "$deb/usr/share/applications/crabpdf.desktop"
+desktop-file-validate "$deb/usr/share/applications/crabpdf.desktop"
 cat > "$deb/DEBIAN/control" <<EOF
 Package: crabpdf
 Version: $version
 Architecture: amd64
 Maintainer: CrabPDF contributors <noreply@github.com>
-Depends: libc6 (>= 2.36), libssl3t64, libegl1, libgl1, libgl1-mesa-dri, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxrandr2, libxinerama1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libdbus-1-3, djvulibre-bin, 7zip, curl, pkexec
+Depends: libc6 (>= 2.36), libssl3t64, libegl1, libgl1, libgl1-mesa-dri, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxrandr2, libxinerama1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libdbus-1-3, desktop-file-utils, shared-mime-info, hicolor-icon-theme, djvulibre-bin, 7zip, curl, pkexec
 Section: graphics
 Priority: optional
 Homepage: https://github.com/MHAlberto/crabpdf

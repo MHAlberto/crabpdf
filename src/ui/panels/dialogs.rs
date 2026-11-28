@@ -135,6 +135,12 @@ impl ReaderApp {
                         self.toggle_theme(ctx);
                     }
                     ui.label("Las contraseñas no se guardan en las preferencias.");
+                    #[cfg(any(windows, target_os = "linux"))]
+                    {
+                        ui.separator();
+                        egui::CollapsingHeader::new("Integración con el sistema")
+                            .show(ui, |ui| self.system_integration.draw(ui));
+                    }
                 });
             self.settings_open = open;
             if changed {

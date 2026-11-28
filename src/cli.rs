@@ -5,6 +5,9 @@ use std::path::PathBuf;
 
 pub const HELP: &str = "CrabPDF — lector local de documentos\n\nUso: crabpdf [opciones] [documento.pdf ...]\n\n--page N              Página inicial (desde 1)\n--zoom P              Porcentaje 8–6400, fit-page, fit-width o fit-height\n--view MODE           single, facing o book\n--continuous          Desplazamiento continuo\n--manga               Lectura de derecha a izquierda\n--rotate DEG          0, 90, 180 o 270 grados\n--search TEXT         Buscar al abrir el documento\n--colors MODE         original, inverted o grayscale\n--position JSON       Ancla de lectura versionada\n--fullscreen          Pantalla completa\n--presentation        Presentación\n--config PATH         Archivo de preferencias TOML\n--help                Mostrar esta ayuda\n--version             Mostrar la versión\n--                    Fin de opciones\n\nTambién se aceptan -page, -zoom, -view, -search, -fullscreen y -presentation.\nLos parámetros todavía no implementados producen un error explícito.";
 
+#[cfg(target_os = "linux")]
+pub const INTEGRATION_HELP: &str = "\n\nIntegración con el sistema para paquetes TAR (sin otros argumentos)\n--register-integration  Registrar CrabPDF para el usuario en XDG\n--remove-integration    Retirar el registro de esta copia";
+
 pub use crabpdf_application::tabs::InitialView;
 #[derive(Clone, Debug, Default)]
 pub struct LaunchOptions {
@@ -18,11 +21,31 @@ pub enum Invocation {
     Run(LaunchOptions),
     Help,
     Version,
+    #[cfg(target_os = "linux")]
+    Integration {
+        register: bool,
+    },
 }
 
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Invocation, String> {
     let mut options = LaunchOptions::default();
-    let mut args = args.into_iter();
+    let args = args.into_iter();
+    #[cfg(target_os = "linux")]
+    let mut args = args.peekable();
+    #[cfg(not(target_os = "linux"))]
+    let mut args = args;
+    #[cfg(target_os = "linux")]
+    if let Some(register) = match args.peek().and_then(|arg| arg.to_str()) {
+        Some("--register-integration") => Some(true),
+        Some("--remove-integration") => Some(false),
+        _ => None,
+    } {
+        args.next();
+        if args.next().is_some() {
+            return Err("Usa la opción de integración sin otros argumentos.".into());
+        }
+        return Ok(Invocation::Integration { register });
+    }
     let mut positional = false;
     while let Some(arg) = args.next() {
         if positional {
@@ -180,6 +203,44 @@ mod tests {
         assert_eq!(options.view.continuous, Some(true));
         assert_eq!(options.files[1], PathBuf::from("-otro.pdf"));
     }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn integration_is_explicit_and_standalone() {
+        assert!(matches!(
+            parse(arguments(&["--register-integration"])),
+            Ok(Invocation::Integration { register: true })
+        ));
+        assert!(matches!(
+            parse(arguments(&["--remove-integration"])),
+            Ok(Invocation::Integration { register: false })
+        ));
+        assert!(parse(arguments(&["--register-integration", "file.pdf"])).is_err());
+        assert!(
+            parse(arguments(&[
+                "--config",
+                "test.toml",
+                "--remove-integration"
+            ]))
+            .is_err()
+        );
+        let Invocation::Run(options) = parse(arguments(&["--", "--register-integration"])).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(options.files, vec![PathBuf::from("--register-integration")]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_non_utf8_document_names_losslessly() {
+        use std::os::unix::ffi::OsStringExt;
+        let name = OsString::from_vec(b"-libro-\xff.pdf".to_vec());
+        let Invocation::Run(options) = parse([OsString::from("--"), name.clone()]).unwrap() else {
+            panic!()
+        };
+        assert_eq!(options.files, vec![PathBuf::from(name)]);
+    }
+
     #[test]
     fn rejects_invalid_arguments_instead_of_treating_them_as_files() {
         for args in [

@@ -165,8 +165,8 @@ jobs:
           $metadata = cargo metadata --locked --offline --no-deps --format-version 1 | ConvertFrom-Json
           $version = ($metadata.packages | Where-Object name -eq 'crabpdf').version
           $arch = '${{ matrix.architecture }}'
-          $published = Get-Content -Raw -LiteralPath 'docs/releases/v0.8.0-publication.json' | ConvertFrom-Json
-          $previous = $published.assets | Where-Object name -eq "crabpdf-0.8.0-win-$arch-setup.exe"
+          $published = Get-Content -Raw -LiteralPath 'docs/releases/v0.8.1-publication.json' | ConvertFrom-Json
+          $previous = $published.assets | Where-Object name -eq "crabpdf-0.8.1-win-$arch-setup.exe"
           if (@($previous).Count -ne 1) { throw 'Falta el instalador anterior en el manifiesto de publicación.' }
           New-Item -ItemType Directory -Force -Path 'artifacts/installer-baseline' | Out-Null
           $oldPath = "artifacts/installer-baseline/$($previous.name)"
@@ -187,5 +187,30 @@ jobs:
             artifacts/packages/*-setup.exe.sha256
             artifacts/packages/*.zip
             artifacts/installer-tests/**/validation.json
+          if-no-files-found: error
+          retention-days: 14
+
+
+  windows-association-coexistence:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: crabpdf-windows-*
+          path: artifacts/coexistence
+      - name: Verify isolated x64 and x86 registrations
+        shell: pwsh
+        run: |
+          $x64 = @(Get-ChildItem artifacts/coexistence -File -Recurse -Filter 'crabpdf-*-win-x64-setup.exe')
+          $x86 = @(Get-ChildItem artifacts/coexistence -File -Recurse -Filter 'crabpdf-*-win-x86-setup.exe')
+          if ($x64.Count -ne 1 -or $x86.Count -ne 1) { throw 'Se necesitan ambos instaladores candidatos.' }
+          ./scripts/Test-Installer.ps1 -Architecture x64 -Installer $x64[0].FullName -OtherArchitectureInstaller $x86[0].FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crabpdf-windows-association-coexistence
+          path: artifacts/installer-tests/**/validation.json
           if-no-files-found: error
           retention-days: 14

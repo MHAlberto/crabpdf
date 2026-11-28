@@ -6,6 +6,8 @@ mod extensions;
 mod home;
 mod icons;
 mod input;
+#[cfg(any(windows, target_os = "linux"))]
+mod integration;
 mod key_scroll;
 mod motion;
 mod notebook;
@@ -118,6 +120,8 @@ pub struct ReaderApp {
     zoom_value: u16,
     properties_open: bool,
     settings_open: bool,
+    #[cfg(any(windows, target_os = "linux"))]
+    system_integration: integration::IntegrationControls,
     updates: updates::UpdateDialog,
     extensions: extensions::Extensions,
     notebook: notebook::NotebookPanel,
@@ -314,6 +318,8 @@ impl ReaderApp {
             zoom_value: 100,
             properties_open: false,
             settings_open: false,
+            #[cfg(any(windows, target_os = "linux"))]
+            system_integration: integration::IntegrationControls::default(),
             updates: updates::UpdateDialog::default(),
             extensions: extensions::Extensions::default(),
             notebook: notebook::NotebookPanel::default(),

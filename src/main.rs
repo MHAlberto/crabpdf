@@ -11,12 +11,31 @@ fn main() -> eframe::Result {
     let launch = match cli::parse(std::env::args_os().skip(1)) {
         Ok(Invocation::Run(options)) => options,
         Ok(Invocation::Help) => {
+            #[cfg(target_os = "linux")]
+            information(&format!("{}{}", cli::HELP, cli::INTEGRATION_HELP), false);
+            #[cfg(not(target_os = "linux"))]
             information(cli::HELP, false);
             return Ok(());
         }
         Ok(Invocation::Version) => {
             information(
                 &format!("{} {}", branding::NAME, env!("CARGO_PKG_VERSION")),
+                false,
+            );
+            return Ok(());
+        }
+        #[cfg(target_os = "linux")]
+        Ok(Invocation::Integration { register }) => {
+            if let Err(error) = crabpdf::desktop::integration::linux::change(register) {
+                information(&format!("No se pudo cambiar la integración. {error}"), true);
+                std::process::exit(1);
+            }
+            information(
+                if register {
+                    "CrabPDF se registró para tu usuario."
+                } else {
+                    "Se retiró la integración portable de CrabPDF."
+                },
                 false,
             );
             return Ok(());

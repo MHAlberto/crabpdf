@@ -9,6 +9,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+const ACTIVE_DOCUMENT: &str = "ecuación α [dos] & 100%.pdf";
+
 struct StartupSmoke {
     app: ReaderApp,
     started: Instant,
@@ -23,7 +25,7 @@ impl eframe::App for StartupSmoke {
                 && state
                     .document
                     .as_ref()
-                    .is_some_and(|d| d.page == 1 && d.info.file_name() == "features-sample.pdf")
+                    .is_some_and(|d| d.page == 1 && d.info.file_name() == ACTIVE_DOCUMENT)
                 && state.zoom == Zoom::Percent(200)
                 && state.layout == LayoutMode::Facing
                 && state.rotation == 1
@@ -57,10 +59,20 @@ impl eframe::App for StartupSmoke {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let config = root.join(format!(
-        "artifacts/cli-smoke-{}.toml",
-        std::env::consts::ARCH
+    let work = root.join(format!(
+        "artifacts/cli-smoke-{}-{}",
+        std::env::consts::ARCH,
+        std::process::id()
     ));
+    std::fs::create_dir_all(&work)?;
+    let relative = "-lectura ñ [uno].pdf";
+    std::fs::copy(
+        root.join("tests/fixtures/reading-sample.pdf"),
+        work.join(relative),
+    )?;
+    let active = work.join(ACTIVE_DOCUMENT);
+    std::fs::copy(root.join("tests/fixtures/features-sample.pdf"), &active)?;
+    std::env::set_current_dir(&work)?;
     let args: Vec<OsString> = vec![
         "--page".into(),
         "2".into(),
@@ -71,11 +83,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "--rotate".into(),
         "90".into(),
         "--config".into(),
-        config.into_os_string(),
-        root.join("tests/fixtures/reading-sample.pdf")
-            .into_os_string(),
-        root.join("tests/fixtures/features-sample.pdf")
-            .into_os_string(),
+        work.join("preferences.toml").into_os_string(),
+        "--".into(),
+        relative.into(),
+        active.into_os_string(),
     ];
     let Invocation::Run(launch) = cli::parse(args)? else {
         return Err("Se esperaba un arranque CLI".into());

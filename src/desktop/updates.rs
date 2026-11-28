@@ -1,8 +1,6 @@
 use super::downloads::{StagedPackage, http_get, is_sha256, sha256};
 use semver::Version;
 use serde::Deserialize;
-#[cfg(windows)]
-use std::{fs, path::PathBuf};
 use std::{
     fs::File,
     process::{Command, Stdio},
@@ -27,23 +25,8 @@ impl Package {
     pub fn detect() -> Option<Self> {
         #[cfg(target_os = "windows")]
         {
-            use winreg::{RegKey, enums::*};
-            let arch = match std::env::consts::ARCH {
-                "x86_64" => "x64",
-                "x86" => "x86",
-                _ => return None,
-            };
-            let installed_exe = RegKey::predef(HKEY_CURRENT_USER)
-                .open_subkey_with_flags(
-                    format!(r"Software\CrabPDF\Installations\{arch}"),
-                    KEY_READ | KEY_WOW64_32KEY,
-                )
-                .and_then(|key| key.get_value::<String, _>("InstallLocation"))
-                .ok()
-                .map(|path| PathBuf::from(path).join("crabpdf.exe"));
-            let running = std::env::current_exe().and_then(fs::canonicalize).ok();
-            let installed = installed_exe.and_then(|path| fs::canonicalize(path).ok());
-            Some(if installed.is_some() && installed == running {
+            let arch = super::integration::windows::architecture()?;
+            Some(if super::integration::windows::running_setup().is_some() {
                 Self::WindowsSetup(arch)
             } else {
                 Self::WindowsPortable(arch)
@@ -56,7 +39,9 @@ impl Package {
             }
             let running = std::env::current_exe().ok();
             Some(
-                if running.as_deref() == Some(std::path::Path::new("/opt/crabpdf/crabpdf")) {
+                if running.as_deref()
+                    == Some(std::path::Path::new(super::integration::linux::DEBIAN_EXE))
+                {
                     Self::Debian
                 } else {
                     Self::LinuxTar

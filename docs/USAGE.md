@@ -14,6 +14,16 @@ Pulsa **Dos páginas** en la barra para mostrar las páginas lado a lado. Pulsa 
 
 ![Favoritos del documento abierto](screenshots/favorites.png)
 
+## Integración con el sistema
+
+En CrabPDF 0.8.2, **Preferencias → Integración con el sistema** consulta el registro de esta instalación y el lector PDF elegido por el sistema. Actualiza el estado después de cambiarlo fuera de CrabPDF.
+
+- **Windows.** Marca la opción de integración en el instalador para que Explorer ofrezca CrabPDF en **Abrir con**. En preferencias puedes registrar o retirar la instalación actual. Abre **Aplicaciones predeterminadas** y selecciona CrabPDF para **.pdf**. Los instaladores x86 y x64 se identifican por separado.
+- **Ubuntu DEB.** El gestor de paquetes instala y retira la entrada de escritorio. En el gestor de archivos abre las propiedades de un PDF y luego **Abrir con**, o usa la configuración de asociaciones de tu escritorio.
+- **Linux TAR.** Extrae el paquete completo y abre CrabPDF directamente para usarlo en modo portable. Para añadirlo al menú y a **Abrir con** en tu cuenta, usa preferencias o ejecuta `./crabpdf --register-integration` desde el directorio extraído. Para retirar la entrada usa `./crabpdf --remove-integration`. Si mueves el paquete, retira la integración desde la ubicación anterior antes de registrarlo de nuevo. Tus preferencias y anotaciones se guardan en el perfil.
+
+Desde la terminal, `crabpdf -- "-borrador.pdf" "Álgebra 1.pdf"` abre dos documentos en pestañas. El separador `--` permite pasar nombres que empiezan con un guion. El explorador de Windows puede lanzar varias ventanas si envía cada documento por separado.
+
 ## Extensiones
 
 Abre **Extensiones → Gestor de extensiones → Catálogo** e introduce el código de seis cifras. Pulsa **Consultar**, revisa la ficha y elige **Descargar e instalar**. CrabPDF abre la ficha del paquete en **Instaladas**. Pulsa **Activar** y después **Abrir herramienta**. La extensión también aparece en el menú **Extensiones**, donde puedes volver a abrir su panel.

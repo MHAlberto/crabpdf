@@ -1,10 +1,7 @@
-use super::downloads::{StagedPackage, http_get, is_sha256, sha256};
+use super::downloads::{StagedPackage, http_get, is_sha256};
 use semver::Version;
 use serde::Deserialize;
-use std::{
-    fs::File,
-    process::{Command, Stdio},
-};
+use std::process::{Command, Stdio};
 
 pub const RELEASES: &str = "https://github.com/MHAlberto/crabpdf/releases";
 const API: &str = "https://api.github.com/repos/MHAlberto/crabpdf/releases?per_page=30";
@@ -234,18 +231,14 @@ pub fn install(update: &Update) -> Result<Installed, String> {
     }
     let mut staged = StagedPackage::new(&update.asset.name)
         .map_err(|error| format!("No se pudo preparar la descarga. {error}"))?;
-    let mut file = File::create_new(&staged.file)
-        .map_err(|error| format!("No se pudo guardar la descarga. {error}"))?;
-    let bytes = http_get(&update.download_url(), update.asset.size, "600", &mut file)
-        .map_err(|error| format!("No se pudo descargar la actualización. {error}"))?;
-    drop(file);
-    if bytes != update.asset.size
-        || sha256(&staged.file)
-            .map_err(|error| format!("No se pudo verificar la descarga. {error}"))?
-            != update.asset.sha256
-    {
-        return Err("El tamaño o SHA-256 del paquete difiere del publicado en GitHub.".into());
-    }
+    staged
+        .download_verified(
+            &update.download_url(),
+            update.asset.size,
+            &update.asset.sha256,
+            "600",
+        )
+        .map_err(|error| format!("No se pudo preparar la actualización. {error}"))?;
     if Package::detect() != Some(update.package) {
         return Err("La instalación actual cambió durante la descarga.".into());
     }
@@ -294,20 +287,6 @@ pub fn install(update: &Update) -> Result<Installed, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
-    fn hashes_a_staged_file_and_removes_it_on_drop() {
-        let staged = StagedPackage::new("prueba ñ").unwrap();
-        let path = staged.file.clone();
-        std::fs::write(&path, b"abc").unwrap();
-        assert_eq!(
-            sha256(&path).unwrap(),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
-        drop(staged);
-        assert!(!path.parent().unwrap().exists());
-    }
 
     #[test]
     fn selects_the_highest_newer_verified_release_for_each_package() {

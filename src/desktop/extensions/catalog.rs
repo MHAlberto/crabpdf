@@ -4,7 +4,7 @@ use super::{
     packages::{MAX_FILES, MAX_PACKAGE_BYTES, bad, identifier},
     target,
 };
-use crate::desktop::downloads::{StagedPackage, http_get, is_sha256, sha256};
+use crate::desktop::downloads::{StagedPackage, http_get, is_sha256};
 use crabpdf_extension_api::{
     API_VERSION, Manifest,
     catalog::{
@@ -179,20 +179,14 @@ fn package_url(asset: &CatalogAsset) -> io::Result<String> {
 
 pub fn install(repository: &Repository, package: &CatalogPackage) -> io::Result<()> {
     let staging = StagedPackage::new("extension.zip")?;
-    let mut output = File::create_new(&staging.file)?;
-    let bytes = http_get(
-        &package_url(&package.asset)?,
-        package.asset.bytes,
-        "300",
-        &mut output,
-    )
-    .map_err(|error| bad(format!("No se pudo descargar la extensión. {error}")))?;
-    drop(output);
-    if bytes != package.asset.bytes
-        || !sha256(&staging.file)?.eq_ignore_ascii_case(&package.asset.sha256)
-    {
-        return Err(bad("El tamaño o SHA-256 no coincide con el catálogo."));
-    }
+    staging
+        .download_verified(
+            &package_url(&package.asset)?,
+            package.asset.bytes,
+            &package.asset.sha256,
+            "300",
+        )
+        .map_err(|error| bad(format!("No se pudo descargar la extensión. {error}")))?;
     repository.install_into(&package.entry.id, &package.entry.version, |folder| {
         unpack(File::open(&staging.file)?, folder)?;
         let manifest = repository.inspect(folder)?;

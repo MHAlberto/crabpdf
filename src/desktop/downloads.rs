@@ -2,7 +2,7 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
     io::{self, Read, Write},
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::{Command, Stdio},
 };
 
@@ -13,6 +13,16 @@ pub(super) struct StagedPackage {
 
 impl StagedPackage {
     pub(super) fn new(name: &str) -> io::Result<Self> {
+        if name.is_empty()
+            || name.contains(['/', '\\', ':'])
+            || name.ends_with([' ', '.'])
+            || name.chars().any(char::is_control)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "El nombre del archivo de descarga no es válido.",
+            ));
+        }
         let nonce = getrandom::u64().map_err(|error| io::Error::other(error.to_string()))?;
         let temp = std::env::temp_dir();
         if !temp.is_absolute() {
@@ -35,6 +45,28 @@ impl StagedPackage {
             handed_off: false,
         })
     }
+    pub(super) fn download_verified(
+        &self,
+        url: &str,
+        size: u64,
+        digest: &str,
+        timeout: &str,
+    ) -> io::Result<()> {
+        if size == 0 || !is_sha256(digest) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Los datos de verificación de la descarga no son válidos.",
+            ));
+        }
+        let mut output = HashedOutput {
+            inner: File::create_new(&self.file)?,
+            hash: Sha256::new(),
+        };
+        let written = http_get(url, size, timeout, &mut output)?;
+        output.flush()?;
+        output.verify(written, size, digest)
+    }
+
     #[cfg(windows)]
     pub(super) fn mark_for_cleanup(&self) -> io::Result<()> {
         let marker = self.file.with_file_name("update-handoff");
@@ -217,13 +249,85 @@ fn background(program: PathBuf) -> Command {
     command
 }
 
-pub(super) fn sha256(path: &Path) -> io::Result<String> {
-    let mut file = File::open(path)?;
-    let mut digest = Sha256::new();
-    io::copy(&mut file, &mut digest)?;
-    Ok(format!("{:x}", digest.finalize()))
+struct HashedOutput<W> {
+    inner: W,
+    hash: Sha256,
+}
+
+impl<W: Write> Write for HashedOutput<W> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let written = self.inner.write(data)?;
+        self.hash.update(&data[..written]);
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+impl<W> HashedOutput<W> {
+    fn verify(self, written: u64, size: u64, digest: &str) -> io::Result<()> {
+        if written != size || !format!("{:x}", self.hash.finalize()).eq_ignore_ascii_case(digest) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "El tamaño o SHA-256 del archivo difiere del publicado.",
+            ));
+        }
+        Ok(())
+    }
 }
 
 pub(super) fn is_sha256(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verifies_only_bytes_accepted_by_the_writer() {
+        const ABC: &str = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
+        let mut bytes = [0; 3];
+        let checked = |size, digest| {
+            let mut output = HashedOutput {
+                inner: &mut bytes[..],
+                hash: Sha256::new(),
+            };
+            assert_eq!(output.write(b"abcdiscarded").unwrap(), 3);
+            output.verify(3, size, digest)
+        };
+        let mut checked = checked;
+        assert!(checked(3, ABC).is_ok());
+        assert!(checked(4, ABC).is_err());
+        assert!(checked(3, &"0".repeat(64)).is_err());
+        assert_eq!(&bytes, b"abc");
+    }
+
+    #[test]
+    fn staging_requires_a_leaf_name_and_cleans_up() {
+        for invalid in [
+            "",
+            ".",
+            "..",
+            "../other",
+            r"dir\other",
+            "test:stream",
+            "bad\0name",
+        ] {
+            assert!(StagedPackage::new(invalid).is_err(), "{invalid:?}");
+        }
+        let stage = StagedPackage::new("prueba ñ").unwrap();
+        assert!(
+            stage
+                .download_verified("https://example.invalid", 3, "bad", "1")
+                .is_err()
+        );
+        assert!(!stage.file.exists());
+        fs::write(&stage.file, b"abc").unwrap();
+        let folder = stage.file.parent().unwrap().to_path_buf();
+        drop(stage);
+        assert!(!folder.exists());
+    }
 }

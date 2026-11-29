@@ -5,26 +5,53 @@ pub use crabpdf_application::{
 };
 use std::fs;
 use std::io;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, mpsc};
 use std::thread::JoinHandle;
+
+const MAX_PROFILE_BYTES: u64 = 32 * 1024 * 1024;
+const PROFILE_SIZE_ERROR: &str = "El perfil de CrabPDF supera el límite de 32 MiB.";
 
 /// Serialized, locked profile I/O; models remain in application.
 pub struct ProfileStore;
 impl ProfileStore {
     /// Missing preferences are normal; corrupt/unreadable preferences are reported.
     pub fn load(path: &Path) -> Result<Preferences, String> {
-        match fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text).map_err(|e| format!("Preferencias inválidas: {e}")),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Preferences::default()),
-            Err(e) => Err(format!("No se pudieron leer las preferencias: {e}")),
+        Ok(Self::read(path)?.unwrap_or_default())
+    }
+
+    fn read(path: &Path) -> Result<Option<Preferences>, String> {
+        let file = match fs::File::open(path) {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(format!("No se pudieron leer las preferencias: {error}")),
+        };
+        if file
+            .metadata()
+            .is_ok_and(|metadata| metadata.len() > MAX_PROFILE_BYTES)
+        {
+            return Err(PROFILE_SIZE_ERROR.into());
         }
+        let mut text = String::new();
+        let bytes = file
+            .take(MAX_PROFILE_BYTES + 1)
+            .read_to_string(&mut text)
+            .map_err(|error| format!("No se pudieron leer las preferencias: {error}"))?;
+        if bytes as u64 > MAX_PROFILE_BYTES {
+            return Err(PROFILE_SIZE_ERROR.into());
+        }
+        toml::from_str(&text)
+            .map(Some)
+            .map_err(|error| format!("Preferencias inválidas: {error}"))
     }
 
     pub fn save(preferences: &Preferences, path: &Path) -> Result<(), String> {
         let text = toml::to_string_pretty(preferences).map_err(|e| e.to_string())?;
+        if text.len() as u64 > MAX_PROFILE_BYTES {
+            return Err(PROFILE_SIZE_ERROR.into());
+        }
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
@@ -52,7 +79,10 @@ impl ProfileStore {
             .open(lock_path)
             .map_err(|e| e.to_string())?;
         lock.lock().map_err(|e| e.to_string())?;
-        let disk = Self::load(path)?;
+        let disk = match Self::read(path)? {
+            Some(disk) if preferences == base => return Ok(disk),
+            disk => disk.unwrap_or_default(),
+        };
         let merged = preferences.merge_over(base, disk);
         Self::save(&merged, path)?;
         Ok(merged)
@@ -384,6 +414,40 @@ mod tests {
         );
         preferences.forget(&saved.path);
         assert!(preferences.library.is_empty() && preferences.recent.is_empty());
+    }
+
+    #[test]
+    fn an_unchanged_window_preserves_the_profile_verbatim() {
+        let root =
+            PathBuf::from("artifacts").join(format!("profile-unchanged-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join("preferences.toml");
+        let user_file = "# conservar este comentario\ntheme = \"dark\"\n";
+        fs::write(&path, user_file).unwrap();
+
+        // The disk profile may belong to a different window than this snapshot.
+        let snapshot = Preferences::default();
+        let merged = ProfileStore::save_merged(&snapshot, &path, &snapshot).unwrap();
+        assert_eq!(merged.theme, Theme::Dark);
+        assert_eq!(fs::read_to_string(path).unwrap(), user_file);
+    }
+
+    #[test]
+    fn oversized_profiles_are_rejected_without_replacement() {
+        let root =
+            PathBuf::from("artifacts").join(format!("profile-oversized-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join("preferences.toml");
+        let file = fs::File::create(&path).unwrap();
+        file.set_len(MAX_PROFILE_BYTES + 1).unwrap();
+        drop(file);
+        let snapshot = Preferences::default();
+        assert_eq!(ProfileStore::load(&path).unwrap_err(), PROFILE_SIZE_ERROR);
+        assert_eq!(
+            ProfileStore::save_merged(&snapshot, &path, &snapshot).unwrap_err(),
+            PROFILE_SIZE_ERROR
+        );
+        assert_eq!(fs::metadata(&path).unwrap().len(), MAX_PROFILE_BYTES + 1);
     }
 
     #[test]

@@ -1,5 +1,19 @@
 # Rendimiento y memoria
 
+## CrabPDF 0.8.5 en Windows x64
+
+Se alternaron cinco ejecuciones por versión con el mismo [instrumento](../examples/workload_probe.rs), la misma biblioteca PDFium y diez PDF sintéticos que sumaban 141.651.470 bytes. La sonda solicita las mismas páginas en el mismo orden y mide el proceso del motor.
+
+| Mediana por versión | 0.8.2 | 0.8.5 |
+| --- | ---: | ---: |
+| Pico de RAM residente | 54,55 MiB | 53,17 MiB |
+| Pico de memoria privada | 48,54 MiB | 48,54 MiB |
+| Primera página del primer documento | 31,02 ms | 29,33 ms |
+| Latencia p95 de raster al navegar | 22,09 ms | 21,86 ms |
+| CPU acumulada | 1,50 s | 1,48 s |
+
+La variación entre ejecuciones solapa la diferencia observada. Este recorrido mide el raster del motor y excluye la presentación en GPU, la interfaz y el canal de apertura de archivos. El ensayo del planificador comprueba que se ejecuta una página de búsqueda tras cuatro renders anticipados y que las páginas visibles conservan prioridad. Los recorridos gráficos comprobaron búsqueda y restauración de pestañas. [Datos de 0.8.5](releases/v0.8.5-validation.json).
+
 ## CrabPDF 0.8.0 en Windows x64
 
 Se compiló el mismo [instrumento de medición](../examples/workload_probe.rs) sobre 0.7.0 y 0.8.0 con PDFium 7881. El corpus de prueba tenía diez PDF sintéticos de 48 páginas y sumaba 141.651.470 bytes. Cada ejecución abrió todos los documentos y solicitó dos veces el raster de la primera página, la central y la última. Se alternó el orden de las versiones en cinco ejecuciones por versión.

@@ -1,0 +1,474 @@
+{
+  "schema": 1,
+  "version": "0.8.5",
+  "stage": "candidate",
+  "recorded_at_utc": "2026-11-29T02:58:12.7239789Z",
+  "branch": "release/0.8.5",
+  "toolchain": "1.96.0",
+  "application_commit": "5671271ff1d159e0c222f7b90269388b7cd979e8",
+  "installer_commit": "ac7980b847fbccee096b4485f34c1e6247827734",
+  "baseline": {
+    "tag": "v0.8.2",
+    "commit": "1981ffa36180558aab2604fe8c032acb8d52b082"
+  },
+  "workflows": {
+    "ci": {
+      "id": 46216674240,
+      "commit": "ac7980b847fbccee096b4485f34c1e6247827734",
+      "url": "https://github.com/MHAlberto/crabpdf/actions/runs/46216674240",
+      "conclusion": "success"
+    },
+    "linux_packages": {
+      "id": 46215170408,
+      "commit": "5671271ff1d159e0c222f7b90269388b7cd979e8",
+      "url": "https://github.com/MHAlberto/crabpdf/actions/runs/46215170408",
+      "conclusion": "success"
+    },
+    "macos_packages": {
+      "id": 46216053855,
+      "commit": "f25e9ebaa3b63e4997bb750985f3e6406607076f",
+      "url": "https://github.com/MHAlberto/crabpdf/actions/runs/46216053855",
+      "conclusion": "success"
+    }
+  },
+  "local_windows": {
+    "os": "Microsoft Windows NT 10.0.19045.0",
+    "fmt": "passed",
+    "clippy": "passed",
+    "workspace": {
+      "passed": 119,
+      "failed": 0,
+      "ignored": 30,
+      "filtered": 1
+    },
+    "native_x64": {
+      "passed": 147,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 5
+    },
+    "native_wow64": {
+      "passed": 147,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 5
+    },
+    "native_suite": "Test-Local.ps1 -Architecture both -BaseReaderOnly -DebugTests -SkipVisual",
+    "instance_processes": [
+      "x64",
+      "x86 under WOW64"
+    ],
+    "simultaneous_launches": {
+      "surviving_readers": 1,
+      "documents": 2,
+      "passed": true,
+      "seconds": 2.5846783
+    },
+    "visual_captures": 25,
+    "session_captures": 3,
+    "search_smoke": "passed",
+    "portable_manifests": [
+      "x64",
+      "x86"
+    ],
+    "x86_installer": {
+      "pdf_default_unchanged": true,
+      "installation": true,
+      "payload_files": 651,
+      "previous_installer_sha256": "84c152d5a64428b305ba909fec97f4afbaef2a5ad7955349b0721c0ecede5b41",
+      "upgrade": true,
+      "uninstaller_authenticode": "NotSigned",
+      "recovers_interrupted_swap": true,
+      "association_cleanup": true,
+      "registry_removed": true,
+      "waits_for_reader": true,
+      "registry_views": [
+        "Registry32",
+        "Registry64"
+      ],
+      "associations_enabled_by_default": true,
+      "preserves_unrelated_files": true,
+      "survives_staging_failure": true,
+      "unicode_install_path": true,
+      "previous_installer_version": "0.8.2",
+      "gui_reviewed": false,
+      "partial_registration_recovery": true,
+      "default_apps_registered": true,
+      "open_with_registered": true,
+      "association_maintenance": true,
+      "association_repair": true,
+      "document_icon_registered": true,
+      "associations_opt_out": true,
+      "installer_sha256": "14eff11892f0ec0febdee853620e7b0bc4ce1f5c111f0a932e9580a8132a1d76",
+      "manifest_verified": true,
+      "arch_coexistence": null,
+      "rejects_locked_executable": true,
+      "architecture": "x86",
+      "rejects_unrelated_directory": true,
+      "uninstall": true,
+      "rejects_concurrent_setup": true
+    }
+  },
+  "release_runner_windows": [
+    {
+      "architecture": "x64",
+      "signing": "NotSigned",
+      "installer_checks": {
+        "previous_installer_version": "0.8.2",
+        "waits_for_reader": true,
+        "default_apps_registered": true,
+        "payload_files": 651,
+        "survives_staging_failure": true,
+        "registry_removed": true,
+        "partial_registration_recovery": true,
+        "arch_coexistence": null,
+        "open_with_registered": true,
+        "upgrade": true,
+        "document_icon_registered": true,
+        "rejects_locked_executable": true,
+        "manifest_verified": true,
+        "association_cleanup": true,
+        "associations_opt_out": true,
+        "installation": true,
+        "installer_sha256": "388e70e83205edfb9c24499d0a6903ce1ed36233c3005728fd5ee028fd856c48",
+        "previous_installer_sha256": "a73e8527a69e0b73ab7f42aa7906462cd52dd08095c10f3edefc4490bbd8197e",
+        "pdf_default_unchanged": true,
+        "rejects_unrelated_directory": true,
+        "association_maintenance": true,
+        "registry_views": [
+          "Registry32",
+          "Registry64"
+        ],
+        "unicode_install_path": true,
+        "preserves_unrelated_files": true,
+        "architecture": "x64",
+        "gui_reviewed": false,
+        "association_repair": true,
+        "uninstall": true,
+        "rejects_concurrent_setup": true,
+        "uninstaller_authenticode": "NotSigned",
+        "associations_enabled_by_default": true,
+        "recovers_interrupted_swap": true
+      }
+    },
+    {
+      "architecture": "x86",
+      "signing": "NotSigned",
+      "installer_checks": {
+        "recovers_interrupted_swap": true,
+        "preserves_unrelated_files": true,
+        "payload_files": 651,
+        "pdf_default_unchanged": true,
+        "installation": true,
+        "rejects_concurrent_setup": true,
+        "association_cleanup": true,
+        "association_repair": true,
+        "rejects_locked_executable": true,
+        "previous_installer_sha256": "84c152d5a64428b305ba909fec97f4afbaef2a5ad7955349b0721c0ecede5b41",
+        "previous_installer_version": "0.8.2",
+        "open_with_registered": true,
+        "partial_registration_recovery": true,
+        "associations_enabled_by_default": true,
+        "association_maintenance": true,
+        "installer_sha256": "ec8ee708ef34fd7407e893598f3dbfd99794721e469ba7af9bf4d874b81615db",
+        "uninstall": true,
+        "gui_reviewed": false,
+        "architecture": "x86",
+        "associations_opt_out": true,
+        "survives_staging_failure": true,
+        "registry_removed": true,
+        "arch_coexistence": null,
+        "waits_for_reader": true,
+        "registry_views": [
+          "Registry32",
+          "Registry64"
+        ],
+        "upgrade": true,
+        "manifest_verified": true,
+        "default_apps_registered": true,
+        "uninstaller_authenticode": "NotSigned",
+        "rejects_unrelated_directory": true,
+        "document_icon_registered": true,
+        "unicode_install_path": true
+      }
+    }
+  ],
+  "wow64_architecture_coexistence": true,
+  "unix_package_validation": [
+    {
+      "platform": "linux-x64",
+      "commit": "5671271ff1d159e0c222f7b90269388b7cd979e8",
+      "target": "x86_64-unknown-linux-gnu",
+      "gui_formats": [
+        "PDF",
+        "EPUB",
+        "DjVu",
+        "CBZ"
+      ],
+      "signing": null,
+      "notarized": null,
+      "desktop_integration": {
+        "validator": "desktop-file-validate",
+        "launcher": "GIO desktop entry; multi-file launch via %F",
+        "deb": [
+          "installed",
+          "MIME cache populated by dpkg trigger",
+          "GIO advertised the package for the detected PDF, EPUB, DjVu and CBZ types",
+          "two Unicode PDF tabs opened",
+          "purged with owned resources removed"
+        ],
+        "tar": [
+          "portable before opt-in",
+          "user registered in an isolated XDG profile",
+          "MIME types filtered with external converters absent",
+          "two Unicode PDF tabs opened from a path with spaces and a percent sign",
+          "unregistered twice without removing other entries or reader profile"
+        ],
+        "previous_pdf_default_preserved": true,
+        "desktop_manager_ui_observed": false
+      },
+      "forwarding": [
+        "relative Unicode paths",
+        "isolated profiles",
+        "independent window",
+        "recovery after abrupt termination"
+      ]
+    },
+    {
+      "platform": "mac-arm64",
+      "commit": "f25e9ebaa3b63e4997bb750985f3e6406607076f",
+      "target": "aarch64-apple-darwin",
+      "gui_formats": [
+        "PDF",
+        "EPUB",
+        "DjVu",
+        "CBZ"
+      ],
+      "signing": "ad-hoc",
+      "notarized": false,
+      "desktop_integration": null,
+      "forwarding": null
+    },
+    {
+      "platform": "mac-x64",
+      "commit": "f25e9ebaa3b63e4997bb750985f3e6406607076f",
+      "target": "x86_64-apple-darwin",
+      "gui_formats": [
+        "PDF",
+        "EPUB",
+        "DjVu",
+        "CBZ"
+      ],
+      "signing": "ad-hoc",
+      "notarized": false,
+      "desktop_integration": null,
+      "forwarding": null
+    }
+  ],
+  "performance": {
+    "tool": "scripts/Test-Memory.ps1 and workload_probe",
+    "sample_interval_ms": 25,
+    "fixture_count": 10,
+    "corpus_bytes": 141651470.0,
+    "pdfium_sha256": "79D4676B656CFB1ABCEA88F9ADE3B4B0826C5200382DB5F4EC72A636C598C118",
+    "fixture_sha256": [
+      "2E8F1C28C83BB88823D2B78EF2A91E1E2210DA0FC5774606921D3674BCBA155F",
+      "024B6D614D5B0147D77351FE0169CB00A6A324ED906E34771424724EBD99B8A3",
+      "EDA9784B73792A0CE9CEA67C9CD1D0973C2A121928ED5743EF6D4F1197BEF1A6",
+      "43CDE047DF32A0561024A250B367275CB1150AF0366EED31A01E14EBD04E14BF",
+      "82DD296D2AC79A4E95FD55200265DF138F116B45A2460111D6C5D164FC29078A",
+      "38674AF3A6C71326211723C7B64BD8D726C0D199E95423D8FAF1381C341B8A32",
+      "227D7B03E16EF8BBA4F564310BD8F45BB6ADD478FF96A553D52D51AFABB8FCF0",
+      "75B8DAB57FCD59E3D2B82EA9D6BB02B725D1516B42EE550C0C7BD7DC63ACE0E9",
+      "59FDF47313BAC65575698ECAE203893B25AECDC30E72038525CC500D52BC3E07",
+      "6E6D0386539B526381A4D5C9409F6B3057399523CAF6A335CEC70725A6F64453"
+    ],
+    "medians": {
+      "0.8.2": {
+        "first_document_raster_ms": 31.0179,
+        "navigation_p95_ms": 22.0881,
+        "peak_working_set_bytes": 57196544.0,
+        "peak_private_bytes": 50892800.0,
+        "cpu_seconds": 1.5
+      },
+      "0.8.5": {
+        "first_document_raster_ms": 29.3304,
+        "navigation_p95_ms": 21.8624,
+        "peak_working_set_bytes": 55750656.0,
+        "peak_private_bytes": 50900992.0,
+        "cpu_seconds": 1.484375
+      }
+    },
+    "records": [
+      {
+        "pair": 1,
+        "version": "0.8.2",
+        "executable_sha256": "0B29F326B172A14EA9EA14F2B07E8BE560FA955C5F74ACC7FBB3448C57EA7E89",
+        "first_document_raster_ms": 55.1053,
+        "navigation_p95_ms": 30.7321,
+        "peak_working_set_bytes": 57864192.0,
+        "peak_private_bytes": 50909184.0,
+        "cpu_seconds": 1.53125
+      },
+      {
+        "pair": 1,
+        "version": "0.8.5",
+        "executable_sha256": "4F808FEEC40B72E228992AB2910EDA61D2B92D1260C1202F70A94BEFE2E49B63",
+        "first_document_raster_ms": 36.320699999999995,
+        "navigation_p95_ms": 25.0539,
+        "peak_working_set_bytes": 60194816.0,
+        "peak_private_bytes": 50909184.0,
+        "cpu_seconds": 1.578125
+      },
+      {
+        "pair": 2,
+        "version": "0.8.5",
+        "executable_sha256": "4F808FEEC40B72E228992AB2910EDA61D2B92D1260C1202F70A94BEFE2E49B63",
+        "first_document_raster_ms": 28.454900000000002,
+        "navigation_p95_ms": 21.3146,
+        "peak_working_set_bytes": 54820864.0,
+        "peak_private_bytes": 47861760.0,
+        "cpu_seconds": 1.484375
+      },
+      {
+        "pair": 2,
+        "version": "0.8.2",
+        "executable_sha256": "0B29F326B172A14EA9EA14F2B07E8BE560FA955C5F74ACC7FBB3448C57EA7E89",
+        "first_document_raster_ms": 28.6817,
+        "navigation_p95_ms": 21.2678,
+        "peak_working_set_bytes": 54784000.0,
+        "peak_private_bytes": 50884608.0,
+        "cpu_seconds": 1.453125
+      },
+      {
+        "pair": 3,
+        "version": "0.8.2",
+        "executable_sha256": "0B29F326B172A14EA9EA14F2B07E8BE560FA955C5F74ACC7FBB3448C57EA7E89",
+        "first_document_raster_ms": 29.435200000000002,
+        "navigation_p95_ms": 22.0881,
+        "peak_working_set_bytes": 57647104.0,
+        "peak_private_bytes": 50900992.0,
+        "cpu_seconds": 1.484375
+      },
+      {
+        "pair": 3,
+        "version": "0.8.5",
+        "executable_sha256": "4F808FEEC40B72E228992AB2910EDA61D2B92D1260C1202F70A94BEFE2E49B63",
+        "first_document_raster_ms": 29.1204,
+        "navigation_p95_ms": 22.0954,
+        "peak_working_set_bytes": 55750656.0,
+        "peak_private_bytes": 50900992.0,
+        "cpu_seconds": 1.484375
+      },
+      {
+        "pair": 4,
+        "version": "0.8.5",
+        "executable_sha256": "4F808FEEC40B72E228992AB2910EDA61D2B92D1260C1202F70A94BEFE2E49B63",
+        "first_document_raster_ms": 29.8699,
+        "navigation_p95_ms": 21.8624,
+        "peak_working_set_bytes": 56594432.0,
+        "peak_private_bytes": 50896896.0,
+        "cpu_seconds": 1.4375
+      },
+      {
+        "pair": 4,
+        "version": "0.8.2",
+        "executable_sha256": "0B29F326B172A14EA9EA14F2B07E8BE560FA955C5F74ACC7FBB3448C57EA7E89",
+        "first_document_raster_ms": 31.0179,
+        "navigation_p95_ms": 26.851300000000002,
+        "peak_working_set_bytes": 57196544.0,
+        "peak_private_bytes": 50892800.0,
+        "cpu_seconds": 1.5625
+      },
+      {
+        "pair": 5,
+        "version": "0.8.2",
+        "executable_sha256": "0B29F326B172A14EA9EA14F2B07E8BE560FA955C5F74ACC7FBB3448C57EA7E89",
+        "first_document_raster_ms": 34.3358,
+        "navigation_p95_ms": 21.9627,
+        "peak_working_set_bytes": 57012224.0,
+        "peak_private_bytes": 50831360.0,
+        "cpu_seconds": 1.5
+      },
+      {
+        "pair": 5,
+        "version": "0.8.5",
+        "executable_sha256": "4F808FEEC40B72E228992AB2910EDA61D2B92D1260C1202F70A94BEFE2E49B63",
+        "first_document_raster_ms": 29.3304,
+        "navigation_p95_ms": 21.741699999999998,
+        "peak_working_set_bytes": 55468032.0,
+        "peak_private_bytes": 50917376.0,
+        "cpu_seconds": 1.46875
+      }
+    ]
+  },
+  "assets": [
+    {
+      "name": "crabpdf-0.8.5-linux-x64.tar.gz",
+      "bytes": 41395758,
+      "sha256": "75f1e640dd0c744e74ebbe7494356b538d344a4be7d156556570431a5d256d49"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-arm64-system-tool-sources.zip",
+      "bytes": 22219877,
+      "sha256": "dc1df0feda770e5b4823f98b34bc4f24a87d12e436eabcb82eec1557aa010fe6"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-arm64.dmg",
+      "bytes": 45470156,
+      "sha256": "c0acec1a5e6d82c49a5699e52201d7dac77a350e8b39ba186ac09089bb0111f6"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-arm64.zip",
+      "bytes": 43001425,
+      "sha256": "d6662c498b1897c21b4511c1658e4388d055f2bb49b18c2e931dd7cc4052849b"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-x64-system-tool-sources.zip",
+      "bytes": 21451527,
+      "sha256": "646c26876d3f9f95259d744d3cfba0431e0a1fac91b7f66328fe05090c30ecf4"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-x64.dmg",
+      "bytes": 46942343,
+      "sha256": "03ab1cf2da8724b78f4b34cbcb124e528a826c29be68701c5aedeb4235b2bfce"
+    },
+    {
+      "name": "crabpdf-0.8.5-mac-x64.zip",
+      "bytes": 44242784,
+      "sha256": "f9d6f0316f8bdc2db027188b7273de6f2fecf47d406bfd2880d9c8be1036ebbb"
+    },
+    {
+      "name": "crabpdf-0.8.5-ubuntu24.04-amd64.deb",
+      "bytes": 31196808,
+      "sha256": "55d6bae09c1059debe093ca437276855362c8108a362a6b8a0e0bcc10d8c213a"
+    },
+    {
+      "name": "crabpdf-0.8.5-win-x64-setup.exe",
+      "bytes": 32654368,
+      "sha256": "388e70e83205edfb9c24499d0a6903ce1ed36233c3005728fd5ee028fd856c48"
+    },
+    {
+      "name": "crabpdf-0.8.5-win-x64.zip",
+      "bytes": 45134949,
+      "sha256": "600f5290ddef8693b11fcad58939b8cc08fc83aa2393b07eaf64cfbdd3df184b"
+    },
+    {
+      "name": "crabpdf-0.8.5-win-x86-setup.exe",
+      "bytes": 32375093,
+      "sha256": "ec8ee708ef34fd7407e893598f3dbfd99794721e469ba7af9bf4d874b81615db"
+    },
+    {
+      "name": "crabpdf-0.8.5-win-x86.zip",
+      "bytes": 44625998,
+      "sha256": "b295c1aee69e1a942db8d8813ff6d837a07b080cd7cc73630de84e7bd2506daa"
+    }
+  ],
+  "limitations": [
+    "Explorer and the Windows Settings UI were not used to change the default PDF reader.",
+    "x86 was validated under WOW64. No 32-bit operating system was tested.",
+    "Linux desktop integration used Ubuntu 24.04, GIO and Xvfb. Physical desktop shells and Wayland were not re-evaluated for this candidate.",
+    "The raster benchmark excludes GPU presentation, dedicated tab activation latency and the file forwarding channel.",
+    "macOS packages are ad-hoc signed and not notarized. Windows packages are unsigned."
+  ]
+}

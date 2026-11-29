@@ -27,7 +27,7 @@ Prepara el entorno descrito en Desarrollo:
 ```powershell
 ./scripts/Build-Installer.ps1 -Architecture x64
 ./scripts/Build-Installer.ps1 -Architecture x86
-./scripts/Test-Installer.ps1 -Architecture x64 -Installer artifacts/packages/crabpdf-0.8.2-win-x64-setup.exe
+./scripts/Test-Installer.ps1 -Architecture x64 -Installer artifacts/packages/crabpdf-0.8.5-win-x64-setup.exe
 ./scripts/Verify-Portable.ps1
 ```
 

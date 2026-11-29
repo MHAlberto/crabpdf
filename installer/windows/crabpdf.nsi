@@ -183,7 +183,9 @@ LangString SetupBusy ${LANG_ENGLISH} "CrabPDF is already being installed or unin
         WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationDescription" "Read PDFs, ebooks and comics with CrabPDF."
         WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationIcon" '"$INSTDIR\crabpdf.exe",0'
         !insertmacro EachAssociation WriteAssociation
-        ${IfNot} ${Errors}
+        ${If} ${Errors}
+          SetErrors
+        ${Else}
           WriteRegStr HKCU "${REGISTERED_APPS_KEY}" "${APP_NAME}" "${CAPABILITIES_KEY}"
         ${EndIf}
       ${EndIf}
@@ -205,8 +207,15 @@ LangString SetupBusy ${LANG_ENGLISH} "CrabPDF is already being installed or unin
         SetErrors
       ${EndIf}
     ${EndIf}
-    ; SHCNE_ASSOCCHANGED, SHCNF_IDLIST. Invalidate Explorer's association cache.
-    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+    ; IfErrors consumes the flag. Preserve registry errors for the caller and
+    ; notify Explorer after reconciling the requested registration.
+    ${If} ${Errors}
+      SetErrors
+    ${Else}
+      ; SHCNE_ASSOCCHANGED, SHCNF_IDLIST.
+      System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+      ClearErrors
+    ${EndIf}
   ${EndIf}
 !macroend
 
@@ -285,14 +294,14 @@ Function ApplyInstalledAssociations
   SectionGetFlags ${OPENWITH} $R0
   IntOp $R0 $R0 & ${SF_SELECTED}
   !insertmacro ApplyAssociations $R0
-  ${IfNot} ${Errors}
-    WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
-  ${EndIf}
-  ${If} ${Errors}
-    DetailPrint "$(AssociationError)"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(AssociationError)" /SD IDOK
-    SetErrorLevel 7
-  ${EndIf}
+  IfErrors association_pending
+  WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
+  IfErrors association_pending
+  Return
+  association_pending:
+  DetailPrint "$(AssociationError)"
+  MessageBox MB_OK|MB_ICONEXCLAMATION "$(AssociationError)" /SD IDOK
+  SetErrorLevel 7
 FunctionEnd
 
 Function WriteStagedIntegration
@@ -513,16 +522,13 @@ Function un.onInit
     WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "1"
     IfErrors association_failed
     !insertmacro ApplyAssociations $R0
-    ${IfNot} ${Errors}
-      WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith" "$R0"
-      ${IfNot} ${Errors}
-        WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
-      ${EndIf}
-      ${IfNot} ${Errors}
-        SetErrorLevel 0
-        Quit
-      ${EndIf}
-    ${EndIf}
+    IfErrors association_failed
+    WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith" "$R0"
+    IfErrors association_failed
+    WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
+    IfErrors association_failed
+    SetErrorLevel 0
+    Quit
     association_failed:
     SetErrorLevel 7
     Quit

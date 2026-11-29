@@ -100,6 +100,8 @@ jobs:
           python3 scripts/Export-RustLicenses.py --target '${{ matrix.target }}' --destination artifacts/mac-rust-licenses
           python3 scripts/New-UnixFormatSamples.py
       - name: Assemble app, capture native frames and verify ZIP and DMG
+        env:
+          CRABPDF_RELEASE_CANDIDATE: ${{ inputs.candidate }}
         run: python3 scripts/Pack-Mac.py '${{ matrix.architecture }}'
       - uses: actions/upload-artifact@v4
         if: always()

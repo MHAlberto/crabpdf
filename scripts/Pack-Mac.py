@@ -145,7 +145,8 @@ finally:
     run("hdiutil", "detach", mount)
 report = {"version": version, "architecture": args.architecture, "target": target,
           "build_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-          "application_source_tag": f"v{version}", "minimum_macos": plist["LSMinimumSystemVersion"],
+          "application_source_tag": None if os.environ.get("CRABPDF_RELEASE_CANDIDATE") == "true" else f"v{version}",
+          "minimum_macos": plist["LSMinimumSystemVersion"],
           "signing": "ad-hoc", "notarized": False, "dependencies": dependencies,
           "native_gui_formats_passed": ["PDF", "EPUB", "DjVu", "CBZ"],
           "dmg_mounted_and_hashes_verified": True,

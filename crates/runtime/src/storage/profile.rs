@@ -418,8 +418,9 @@ mod tests {
 
     #[test]
     fn an_unchanged_window_preserves_the_profile_verbatim() {
-        let root =
-            PathBuf::from("artifacts").join(format!("profile-unchanged-{}", std::process::id()));
+        let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .join("artifacts")
+            .join(format!("profile-unchanged-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let path = root.join("preferences.toml");
         let user_file = "# conservar este comentario\ntheme = \"dark\"\n";
@@ -434,8 +435,9 @@ mod tests {
 
     #[test]
     fn oversized_profiles_are_rejected_without_replacement() {
-        let root =
-            PathBuf::from("artifacts").join(format!("profile-oversized-{}", std::process::id()));
+        let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .join("artifacts")
+            .join(format!("profile-oversized-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let path = root.join("preferences.toml");
         let file = fs::File::create(&path).unwrap();

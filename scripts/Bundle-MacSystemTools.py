@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -25,6 +26,41 @@ formulae = {}
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+def copy_published_libtiff(destination, expected_hash):
+    # This archive contains the original libtiff 4.7.2 tarball. Keep both the
+    # publication digest and the current Homebrew formula digest as checks.
+    release = "v0.8.2"
+    bundle = "crabpdf-0.8.2-mac-x64-system-tool-sources"
+    filename = bundle + ".zip"
+    record = json.loads((root / "docs/releases/v0.8.2-publication.json").read_text(encoding="utf-8"))
+    asset = next(item for item in record["assets"] if item["name"] == filename)
+    url = f"https://github.com/MHAlberto/crabpdf/releases/download/{release}/{filename}"
+    if asset["url"] != url or not 0 < asset["bytes"] <= 64 * 1024 * 1024:
+        raise RuntimeError("Invalid published libtiff source bundle")
+    with tempfile.TemporaryDirectory(dir=sources) as temporary:
+        source_bundle = Path(temporary) / filename
+        subprocess.run([
+            "curl", "--disable", "--fail", "--silent", "--show-error", "--location",
+            "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "10",
+            "--max-time", "80", "--max-filesize", str(asset["bytes"]), "--retry", "2",
+            "--output", str(source_bundle), url,
+        ], check=True)
+        if source_bundle.stat().st_size != asset["bytes"] or sha(source_bundle) != asset["sha256"]:
+            raise RuntimeError("Published libtiff source bundle does not match its digest")
+        with zipfile.ZipFile(source_bundle) as zipped:
+            entry = zipped.getinfo(f"{bundle}/libtiff-4.7.2-tiff-4.7.2.tar.gz")
+            if not 0 < entry.file_size <= 16 * 1024 * 1024:
+                raise RuntimeError("Invalid libtiff archive size")
+            extracted = Path(temporary) / "libtiff.tar.gz"
+            with zipped.open(entry) as input_file, extracted.open("wb") as output_file:
+                shutil.copyfileobj(input_file, output_file)
+        if sha(extracted) != expected_hash:
+            raise RuntimeError("Published libtiff source differs from the installed Homebrew formula")
+        shutil.copy2(extracted, destination)
+    print("Recovered verified libtiff 4.7.2 sources from CrabPDF v0.8.2.", flush=True)
+    return url
+
+
 def enqueue(source, name=None):
     source = Path(source).resolve(strict=True)
     name = name or source.name
@@ -95,14 +131,24 @@ for formula, installed in sorted(formulae.items()):
     if installed != expected:
         raise RuntimeError(f"Source metadata differs from installed {formula}: {installed} vs {expected}")
     stable = info["urls"]["stable"]
-    # Homebrew handles upstream mirrors and verifies the formula's source hash.
-    subprocess.run(["brew", "fetch", "--build-from-source", formula], check=True)
     cached = Path(subprocess.check_output(["brew", "--cache", "--build-from-source", formula], text=True).strip())
-    if sha(cached) != stable["checksum"]:
-        raise RuntimeError(f"Source hash mismatch: {formula}")
     filename = f"{formula}-{installed}-{cached.name.split('--')[-1]}"
     archive = sources / filename
-    shutil.copy2(cached, archive)
+    recovered_from = None
+    if not cached.is_file() or sha(cached) != stable["checksum"]:
+        # Homebrew handles upstream mirrors and verifies the formula's source hash.
+        has_backup = formula == "libtiff" and installed == "4.7.2"
+        try:
+            subprocess.run(["brew", "fetch", "--build-from-source", formula], check=True,
+                           timeout=45 if has_backup else None)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            if not has_backup:
+                raise
+            recovered_from = copy_published_libtiff(archive, stable["checksum"])
+    if recovered_from is None:
+        if sha(cached) != stable["checksum"]:
+            raise RuntimeError(f"Source hash mismatch: {formula}")
+        shutil.copy2(cached, archive)
     (sources / f"{formula}.json").write_text(json.dumps(info, indent=2) + "\n")
     cellar = Path(subprocess.check_output(["brew", "--cellar", formula], text=True).strip()) / installed
     recipe = cellar / ".brew" / f"{formula}.rb"
@@ -126,9 +172,12 @@ for formula, installed in sorted(formulae.items()):
                     (license_dir / f"{index}-{leaf}").write_bytes(stream.read())
     # sevenzip's source is a .tar.xz on Homebrew. Retain its complete archive and
     # recipe even if an upstream source format changes in a future formula.
-    records.append({"formula": formula, "version": installed, "license": info["license"],
-                    "source_url": stable["url"], "source_file": filename,
-                    "source_sha256": sha(archive), "recipe": f"{formula}.rb"})
+    record = {"formula": formula, "version": installed, "license": info["license"],
+              "source_url": stable["url"], "source_file": filename,
+              "source_sha256": sha(archive), "recipe": f"{formula}.rb"}
+    if recovered_from is not None:
+        record["retrieved_from"] = recovered_from
+    records.append(record)
 report = {"components": records, "bundled_files": sorted(copied),
           "note": "Library paths relocated with install_name_tool; bundle hashes are recorded after ad-hoc signing."}
 (target / "system-tools-provenance.json").write_text(json.dumps(report, indent=2) + "\n")

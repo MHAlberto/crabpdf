@@ -710,7 +710,7 @@ dependencies = [
 
 [[package]]
 name = "crabpdf"
-version = "0.8.2"
+version = "0.8.5"
 dependencies = [
  "crabpdf-application",
  "crabpdf-core",

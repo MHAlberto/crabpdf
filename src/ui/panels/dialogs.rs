@@ -135,6 +135,8 @@ impl ReaderApp {
                         self.toggle_theme(ctx);
                     }
                     ui.label("Las contraseñas no se guardan en las preferencias.");
+                    egui::CollapsingHeader::new("Almacenamiento local")
+                        .show(ui, |ui| self.storage.draw(ui, &self.app_paths.data));
                     #[cfg(any(windows, target_os = "linux"))]
                     {
                         ui.separator();

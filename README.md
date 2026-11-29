@@ -50,7 +50,7 @@ Abre **Extensiones → Gestor de extensiones → Catálogo**, escribe el código
 
 ## Desarrollo
 
-La versión 0.8.2 integra el lector con el explorador de Windows y los escritorios Linux. Consulta el procedimiento para registrar CrabPDF y elegirlo como lector PDF. [Notas de 0.8.2](docs/releases/v0.8.2.md) · [Integración con el sistema](docs/USAGE.md#integración-con-el-sistema)
+La versión pública 0.8.2 integra el lector con el explorador de Windows y los escritorios Linux. El código de 0.8.5 incorpora la apertura en la ventana existente y la reparación del registro. [Notas de 0.8.5](docs/releases/v0.8.5.md) · [Integración con el sistema](docs/USAGE.md#integración-con-el-sistema)
 
 La versión 0.8.1 integra las herramientas en el visor y añade Estadísticas y Guía de lectura. [Cambios de 0.8.1](docs/releases/v0.8.1.md) · [Captura de Pomodoro](docs/screenshots/0.8.1-pomodoro.png).
 

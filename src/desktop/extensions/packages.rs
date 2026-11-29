@@ -241,6 +241,61 @@ impl Repository {
         fs::canonicalize(data)
     }
 
+    /// Optional math OCR weights are app-managed downloads and can outlive the package.
+    pub fn math_model_usage(&self) -> io::Result<u64> {
+        Ok(self
+            .math_model_files()?
+            .iter()
+            .map(|(_, bytes)| bytes)
+            .sum())
+    }
+
+    pub fn remove_math_model(&self) -> io::Result<()> {
+        let _inventory = self.lock()?;
+        let _package = self.package_lock("org.crabpdf.math-ocr")?;
+        for (file, _) in self.math_model_files()? {
+            fs::remove_file(file)?;
+        }
+        Ok(())
+    }
+
+    fn math_model_files(&self) -> io::Result<Vec<(PathBuf, u64)>> {
+        let mut folder = self.root.clone();
+        for component in ["", "data", "org.crabpdf.math-ocr", "rapidlatex-v0"] {
+            if !component.is_empty() {
+                folder.push(component);
+            }
+            match plain(&folder) {
+                Ok(metadata) if metadata.is_dir() => {}
+                Ok(_) => return Err(bad("La ubicación del modelo no es un directorio.")),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+                Err(error) => return Err(error),
+            }
+        }
+        let mut files = Vec::new();
+        for name in [
+            "verified-model.json",
+            "verified-model.json.tmp",
+            "image_resizer.onnx",
+            "image_resizer.onnx.download",
+            "encoder.onnx",
+            "encoder.onnx.download",
+            "decoder.onnx",
+            "decoder.onnx.download",
+            "tokenizer.json",
+            "tokenizer.json.download",
+        ] {
+            let path = folder.join(name);
+            match plain(&path) {
+                Ok(metadata) if metadata.is_file() => files.push((path, metadata.len())),
+                Ok(_) => return Err(bad("El archivo del modelo no es un archivo normal.")),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(files)
+    }
+
     fn activation(&self, id: &str) -> PathBuf {
         self.root.join("enabled").join(format!("{id}.json"))
     }
@@ -652,5 +707,36 @@ fn remove_tree(path: &Path) -> io::Result<()> {
         fs::remove_dir(path)
     } else {
         fs::remove_file(path)
+    }
+}
+
+#[cfg(test)]
+mod model_tests {
+    use super::*;
+
+    #[test]
+    fn unused_model_can_be_removed_without_a_package_or_other_data() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            PathBuf::from("artifacts").join(format!("model-files-{}-{unique}", std::process::id()));
+        let repo = Repository::new(&root);
+        assert_eq!(repo.math_model_usage().unwrap(), 0);
+        let model = repo
+            .model_data("org.crabpdf.math-ocr")
+            .unwrap()
+            .join("rapidlatex-v0");
+        fs::create_dir(&model).unwrap();
+        fs::write(model.join("encoder.onnx"), [0; 24]).unwrap();
+        fs::write(model.join("personal.txt"), b"keep").unwrap();
+        assert_eq!(repo.math_model_usage().unwrap(), 24);
+        let guard = repo.package_lock("org.crabpdf.math-ocr").unwrap();
+        assert!(repo.remove_math_model().is_err());
+        drop(guard);
+        repo.remove_math_model().unwrap();
+        assert_eq!(repo.math_model_usage().unwrap(), 0);
+        assert_eq!(fs::read(model.join("personal.txt")).unwrap(), b"keep");
     }
 }

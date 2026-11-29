@@ -86,8 +86,8 @@ LangString DesktopName ${LANG_SPANISH} "Acceso en el escritorio"
 LangString DesktopName ${LANG_ENGLISH} "Desktop shortcut"
 LangString OpenWithName ${LANG_SPANISH} "Registrar como lector de PDF y libros"
 LangString OpenWithName ${LANG_ENGLISH} "Register as a PDF and ebook reader"
-LangString AssociationError ${LANG_SPANISH} "No se completó el registro de asociaciones de CrabPDF."
-LangString AssociationError ${LANG_ENGLISH} "CrabPDF file association registration did not complete."
+LangString AssociationError ${LANG_SPANISH} "Los archivos de CrabPDF se instalaron. Falta completar el registro de archivos. Puedes repararlo desde Preferencias."
+LangString AssociationError ${LANG_ENGLISH} "CrabPDF files were installed. File registration is pending. You can repair it in Preferences."
 LangString UnsafePath ${LANG_SPANISH} "Elige una carpeta nueva o una instalación CrabPDF de la misma arquitectura."
 LangString UnsafePath ${LANG_ENGLISH} "Choose a new folder or a CrabPDF installation of the same architecture."
 LangString CloseReader ${LANG_SPANISH} "Cierra CrabPDF antes de actualizar o desinstalar y vuelve a intentarlo."
@@ -232,6 +232,7 @@ Section "$(ReaderName)" READER
   WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "Version" "${VERSION}"
   WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "AssociationMaintenance" "1"
   Call WriteStagedIntegration
+  WriteINIStr "$StageDir\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "1"
   WriteUninstaller "$StageDir\uninstall.exe"
   IfErrors stage_failed
   SetOutPath "$TEMP"
@@ -284,8 +285,12 @@ Function ApplyInstalledAssociations
   SectionGetFlags ${OPENWITH} $R0
   IntOp $R0 $R0 & ${SF_SELECTED}
   !insertmacro ApplyAssociations $R0
+  ${IfNot} ${Errors}
+    WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
+  ${EndIf}
   ${If} ${Errors}
     DetailPrint "$(AssociationError)"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(AssociationError)" /SD IDOK
     SetErrorLevel 7
   ${EndIf}
 FunctionEnd
@@ -492,14 +497,27 @@ Function un.onInit
       StrCpy $R0 1
     ${ElseIf} $R1 == "off"
       StrCpy $R0 0
+    ${ElseIf} $R1 == "repair"
+      ReadINIStr $R0 "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith"
+      ${If} $R0 != "0"
+      ${AndIf} $R0 != "1"
+        SetErrorLevel 7
+        Quit
+      ${EndIf}
     ${Else}
       SetErrorLevel 7
       Quit
     ${EndIf}
     IfFileExists "$INSTDIR\crabpdf.exe" 0 association_failed
+    ClearErrors
+    WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "1"
+    IfErrors association_failed
     !insertmacro ApplyAssociations $R0
     ${IfNot} ${Errors}
       WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "OpenWith" "$R0"
+      ${IfNot} ${Errors}
+        WriteINIStr "$INSTDIR\crabpdf-install.ini" "CrabPDF" "AssociationsPending" "0"
+      ${EndIf}
       ${IfNot} ${Errors}
         SetErrorLevel 0
         Quit

@@ -16,19 +16,19 @@ Pulsa **Dos páginas** en la barra para mostrar las páginas lado a lado. Pulsa 
 
 ## Integración con el sistema
 
-En CrabPDF 0.8.2, **Preferencias → Integración con el sistema** consulta el registro de esta instalación y el lector PDF elegido por el sistema. Actualiza el estado después de cambiarlo fuera de CrabPDF.
+En **Preferencias → Integración con el sistema** puedes consultar el registro de esta instalación y el lector PDF elegido por el sistema. Desde 0.8.5 el estado se consulta al volver de Configuración. **Consultar estado** permite refrescarlo en cualquier momento.
 
-- **Windows.** Marca la opción de integración en el instalador para que Explorer ofrezca CrabPDF en **Abrir con**. En preferencias puedes registrar o retirar la instalación actual. Abre **Aplicaciones predeterminadas** y selecciona CrabPDF para **.pdf**. Los instaladores x86 y x64 se identifican por separado.
+- **Windows.** Marca la opción de integración en el instalador para que Explorer ofrezca CrabPDF en **Abrir con**. En preferencias pulsa **Elegir CrabPDF como lector PDF…**. Confirma el registro si hace falta y, en **Aplicaciones predeterminadas**, selecciona CrabPDF para **.pdf**. Los instaladores x86 y x64 se identifican por separado. Si el instalador dejó un registro pendiente, usa **Reparar registro**.
 - **Ubuntu DEB.** El gestor de paquetes instala y retira la entrada de escritorio. En el gestor de archivos abre las propiedades de un PDF y luego **Abrir con**, o usa la configuración de asociaciones de tu escritorio. El DEB anuncia PDF, EPUB, DjVu y CBZ. Para CBR, instala un decodificador RAR compatible con 7-Zip y abre el cómic desde el lector.
 - **Linux TAR.** Extrae el paquete completo y abre CrabPDF directamente para usarlo en modo portable. Para añadirlo al menú y a **Abrir con** en tu cuenta, usa preferencias o ejecuta `./crabpdf --register-integration` desde el directorio extraído. Para retirar la entrada usa `./crabpdf --remove-integration`. Si mueves el paquete, retira la integración desde la ubicación anterior antes de registrarlo de nuevo. Tus preferencias y anotaciones se guardan en el perfil.
 
-Desde la terminal, `crabpdf -- "-borrador.pdf" "Álgebra 1.pdf"` abre dos documentos en pestañas. El separador `--` permite pasar nombres que empiezan con un guion. El explorador de Windows puede lanzar varias ventanas si envía cada documento por separado.
+Desde la terminal, `crabpdf -- "-borrador.pdf" "Álgebra 1.pdf"` abre dos documentos en pestañas. El separador `--` permite pasar nombres que empiezan con un guion. Desde 0.8.5, los documentos abiertos desde el explorador o la terminal llegan a la ventana que ya usa el mismo perfil y ejecutable. Usa **Archivo → Nueva ventana** o la opción `--new-window` para abrir una ventana independiente. Las opciones de vista y presentación de la terminal se aplican en su propia ventana.
 
 ## Extensiones
 
 Abre **Extensiones → Gestor de extensiones → Catálogo** e introduce el código de seis cifras. Pulsa **Consultar**, revisa la ficha y elige **Descargar e instalar**. CrabPDF abre la ficha del paquete en **Instaladas**. Pulsa **Activar** y después **Abrir herramienta**. La extensión también aparece en el menú **Extensiones**, donde puedes volver a abrir su panel.
 
-Usa **100002** para OCR de ecuaciones, **100003** para Pomodoro o **100001** para el ejemplo de selección. Para OCR, abre su panel, descarga el modelo, selecciona el área de una ecuación y ejecuta **Reconocer como LaTeX**. [Guía de extensiones](EXTENSIONS.md).
+Usa **100002** para OCR de ecuaciones, **100003** para Pomodoro o **100001** para el ejemplo de selección. Para OCR, abre su panel, descarga el modelo, selecciona el área de una ecuación y ejecuta **Reconocer como LaTeX**. Consulta el tamaño o retira el modelo desde **Preferencias → Almacenamiento**, incluso después de desinstalar el paquete. [Guía de extensiones](EXTENSIONS.md).
 
 ## Cuaderno y colecciones en 0.8
 
@@ -44,7 +44,7 @@ Abre **Archivo → Imprimir…** o pulsa **Ctrl/⌘ + P**. Elige la impresora y 
 
 ## Actualizar CrabPDF
 
-Abre **Ayuda → Buscar actualizaciones…**. CrabPDF consulta las publicaciones del proyecto cuando eliges esta acción. Si aparece **Descargar e instalar**, la app verifica el tamaño y SHA-256 del paquete antes de abrir el instalador.
+Abre **Ayuda → Buscar actualizaciones…**. CrabPDF consulta las publicaciones del proyecto cuando eliges esta acción. Si aparece **Descargar e instalar**, la app verifica el tamaño y SHA-256 del paquete antes de abrir el instalador. El diálogo distingue la última versión compatible, una publicación sin paquete para tu copia de CrabPDF y un paquete cuyos datos o descarga no se pudieron verificar.
 
 - En Windows, la app guarda la sesión y se cierra para que el instalador actualice la carpeta registrada. Cierra también otras ventanas de CrabPDF si el instalador lo solicita.
 - En Ubuntu, el paquete DEB se instala con apt. Autoriza la operación en el diálogo del sistema y vuelve a abrir CrabPDF al finalizar.

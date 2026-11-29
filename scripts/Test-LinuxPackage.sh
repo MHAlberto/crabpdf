@@ -127,6 +127,9 @@ portable="$tar_location/crabpdf"
 portable_desktop="$XDG_DATA_HOME/applications/crabpdf-portable.desktop"
 portable_icon="$XDG_DATA_HOME/icons/hicolor/scalable/apps/crabpdf-portable.svg"
 launch_documents direct "$portable" tar-no-integration
+xvfb-run -a dbus-run-session -- \
+    "$root/target/linux-bookworm/release/examples/instance_smoke" \
+    "$portable" "$work/instance-profile" "$first"
 test ! -e "$portable_desktop"
 test ! -e "$portable_icon"
 mkdir "$work/minimal-path"
@@ -187,6 +190,8 @@ report = {"version": version, "target": "x86_64-unknown-linux-gnu",
           "package_hashes_verified": True, "dependency_resolution_verified": True,
           "native_gui_formats_passed": ["PDF", "EPUB", "DjVu", "CBZ"],
           "gui_environment": "Xvfb and Mesa software rendering",
+          "instance_forwarding": ["relative Unicode paths", "isolated profiles",
+                                  "independent window", "recovery after abrupt termination"],
           "desktop_integration": {
               "validator": "desktop-file-validate",
               "launcher": "GIO desktop entry; multi-file launch via %F",

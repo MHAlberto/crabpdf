@@ -10,3 +10,6 @@ pub mod shell;
 pub mod updates;
 
 pub(crate) mod printing;
+
+#[cfg(any(windows, unix))]
+pub mod instance;

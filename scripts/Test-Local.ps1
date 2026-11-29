@@ -57,6 +57,10 @@ try {
             $code=$LASTEXITCODE
             $records.Add(@{check="$arch-cli-startup";exit_code=$code})
             if ($code -ne 0) {throw "Fallo del arranque CLI $arch."}
+            & (Join-Path $workspace "target/$target/release/examples/instance_smoke.exe") (Join-Path $workspace "target/$target/release/crabpdf.exe") (Join-Path $reportRoot "$arch-instance") (Join-Path $workspace 'tests/fixtures/reading-sample.pdf')
+            $code=$LASTEXITCODE
+            $records.Add(@{check="$arch-instance";exit_code=$code})
+            if ($code -ne 0) {throw "Fallo de apertura entre procesos $arch."}
             & (Join-Path $workspace "target/$target/release/examples/search_smoke.exe")
             $code=$LASTEXITCODE
             $records.Add(@{check="$arch-search-viewport";exit_code=$code})

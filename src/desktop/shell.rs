@@ -15,6 +15,7 @@ pub fn new_window_with_paths(
 ) -> Result<(), crabpdf_core::document::ReaderError> {
     let executable = env::current_exe().map_err(platform_error)?;
     let mut command = std::process::Command::new(executable);
+    command.arg("--new-window");
     if let Some(config) = &paths.config {
         command.arg("--config").arg(config);
     }
@@ -47,6 +48,7 @@ fn document_window_command(
         layout::LayoutMode,
     };
     let mut command = std::process::Command::new(executable);
+    command.arg("--new-window");
     if let Some(config) = &paths.config {
         command.arg("--config").arg(config);
     }

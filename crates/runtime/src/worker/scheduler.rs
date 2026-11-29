@@ -1,6 +1,6 @@
 //! Bounded render queues and cancellation, independent of PDFium, UI and import I/O.
 //! Priority: control writes/open/close, visible renders, content, prefetch, covers, search.
-//! Search is deliberately idle work; a continuous render stream can postpone it.
+//! A waiting search receives one page after four speculative renders.
 use super::worker_error;
 use crate::document::{DocumentId, ReaderError, RenderKey, SearchRequest, TextMarkup};
 use std::collections::{HashMap, VecDeque};
@@ -53,10 +53,21 @@ struct Pending {
     control: VecDeque<Command>,
     renders: VecDeque<RenderKey>,
     prefetch: VecDeque<RenderKey>,
+    speculative_since_search: u8,
     searches: VecDeque<(SearchRequest, usize, usize)>,
     cancelled_searches: HashMap<DocumentId, u64>,
     stop: bool,
     importing: HashMap<DocumentId, Arc<AtomicBool>>,
+}
+impl Pending {
+    fn next_search(&mut self) -> Option<Command> {
+        let (request, page, total) = self.searches.pop_front()?;
+        if page + 1 < total {
+            self.searches.push_back((request.clone(), page + 1, total));
+        }
+        self.speculative_since_search = 0;
+        Some(Command::SearchPage(request, page))
+    }
 }
 #[derive(Default)]
 pub(super) struct Mailbox {
@@ -92,19 +103,20 @@ impl Mailbox {
             }) {
                 return pending.control.remove(index);
             }
+            if pending.speculative_since_search >= 4
+                && let Some(search) = pending.next_search()
+            {
+                return Some(search);
+            }
             if let Some(key) = pending.prefetch.pop_front() {
+                pending.speculative_since_search = (pending.speculative_since_search + 1).min(4);
                 return Some(Command::Render(key));
             }
             if let Some(command) = pending.control.pop_front() {
                 return Some(command);
             }
-            if let Some((request, page, total)) = pending.searches.pop_front() {
-                if page + 1 < total {
-                    pending
-                        .searches
-                        .push_back((request.clone(), page + 1, total));
-                }
-                return Some(Command::SearchPage(request, page));
+            if let Some(search) = pending.next_search() {
+                return Some(search);
             }
             pending = self.wake.wait(pending).ok()?;
         }
@@ -404,6 +416,31 @@ mod tests {
         mailbox.close(1).unwrap();
         assert!(matches!(mailbox.next(), Some(Command::Close(1))));
         assert!(mailbox.pending.lock().unwrap().control.is_empty());
+    }
+
+    #[test]
+    fn search_gets_a_turn_after_speculation_but_visible_render_keeps_priority() {
+        let mailbox = Mailbox::default();
+        mailbox.start_search(
+            SearchRequest {
+                document_id: 1,
+                generation: 1,
+                query: "test".into(),
+                match_case: false,
+                whole_word: false,
+            },
+            2,
+        );
+        for page in 0..5 {
+            mailbox.prefetch(key(page)).unwrap();
+        }
+        for page in 0..4 {
+            assert!(matches!(mailbox.next(), Some(Command::Render(render)) if render.page == page));
+        }
+        mailbox.render(key(20)).unwrap();
+        assert!(matches!(mailbox.next(), Some(Command::Render(render)) if render.page == 20));
+        assert!(matches!(mailbox.next(), Some(Command::SearchPage(_, 0))));
+        assert!(matches!(mailbox.next(), Some(Command::Render(render)) if render.page == 4));
     }
 
     fn key(page: usize) -> RenderKey {

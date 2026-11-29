@@ -153,7 +153,7 @@ jobs:
             -e CARGO_TARGET_DIR=/work/target/linux-bookworm -e CARGO_BUILD_JOBS=3 crabpdf-bookworm bash -euc '
               bash scripts/Build-LinuxFormatTools.sh
               cargo fetch --locked --target x86_64-unknown-linux-gnu
-              cargo build --locked --release --bin crabpdf --example package_smoke
+              cargo build --locked --release --bin crabpdf --example package_smoke --example instance_smoke
               cp target/linux-bookworm/release/crabpdf artifacts/crabpdf-linux-x64
               python3 scripts/Export-RustLicenses.py
               bash scripts/Pack-Linux.sh

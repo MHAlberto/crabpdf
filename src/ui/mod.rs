@@ -17,6 +17,7 @@ mod raster;
 mod requests;
 mod selection_geometry;
 mod session;
+mod storage;
 mod tab_view;
 mod text_selection;
 mod theme;
@@ -95,6 +96,8 @@ pub struct ReaderApp {
     preferences: Preferences,
     profile: ProfileSession,
     app_paths: AppPaths,
+    #[cfg(any(windows, unix))]
+    instance: Option<crate::desktop::instance::Inbox>,
     config_warning: Option<String>,
     save_due: Option<Instant>,
     dialog: Option<crate::desktop::dialogs::PendingDialog>,
@@ -120,6 +123,7 @@ pub struct ReaderApp {
     zoom_value: u16,
     properties_open: bool,
     settings_open: bool,
+    storage: storage::StorageControls,
     #[cfg(any(windows, target_os = "linux"))]
     system_integration: integration::IntegrationControls,
     updates: updates::UpdateDialog,
@@ -213,6 +217,11 @@ impl ReaderApp {
                 viewport.contains(position).then_some(position)
             })
     }
+    #[cfg(any(windows, unix))]
+    pub fn attach_instance(&mut self, inbox: crate::desktop::instance::Inbox) {
+        self.instance = Some(inbox);
+    }
+
     pub fn with_launch(
         cc: &eframe::CreationContext<'_>,
         options: crate::cli::LaunchOptions,
@@ -293,6 +302,8 @@ impl ReaderApp {
             preferences,
             profile: services.profile,
             app_paths: services.paths,
+            #[cfg(any(windows, unix))]
+            instance: None,
             config_warning: services.config_warning,
             save_due: None,
             dialog: None,
@@ -318,6 +329,7 @@ impl ReaderApp {
             zoom_value: 100,
             properties_open: false,
             settings_open: false,
+            storage: storage::StorageControls::default(),
             #[cfg(any(windows, target_os = "linux"))]
             system_integration: integration::IntegrationControls::default(),
             updates: updates::UpdateDialog::default(),
@@ -533,6 +545,14 @@ impl ReaderApp {
 }
 impl eframe::App for ReaderApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(any(windows, unix))]
+        while let Some(paths) = self.instance.as_ref().and_then(|inbox| inbox.next()) {
+            for path in paths {
+                self.open_path(path);
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
         while let Some(result) = self.profile.poll() {
             self.config_warning = result.err();
         }

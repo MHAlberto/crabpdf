@@ -16,6 +16,9 @@ pub(crate) enum Action {
     Register,
     Remove,
     OpenSettings,
+    RegisterAndOpenSettings,
+    #[cfg(windows)]
+    Repair,
 }
 
 #[derive(Clone, Copy)]
@@ -31,6 +34,8 @@ pub(crate) struct Status {
     pub can_register: bool,
     pub can_remove: bool,
     pub can_open_settings: bool,
+    #[cfg(windows)]
+    pub registration_pending: bool,
     pub note: &'static str,
 }
 
@@ -39,7 +44,13 @@ pub(crate) fn run(action: Action) -> io::Result<Status> {
         Action::Check => (),
         Action::Register => platform::change(true)?,
         Action::Remove => platform::change(false)?,
+        #[cfg(windows)]
+        Action::Repair => platform::repair()?,
         Action::OpenSettings => platform::open_settings()?,
+        Action::RegisterAndOpenSettings => {
+            platform::change(true)?;
+            platform::open_settings()?;
+        }
     }
     platform::status()
 }

@@ -40,11 +40,7 @@ fn installation_key(arch: &str) -> String {
     format!(r"Software\CrabPDF\Installations\{arch}")
 }
 
-fn maintenance_exe(location: &Path) -> Option<PathBuf> {
-    let executable = location.join("uninstall.exe");
-    if !executable.symlink_metadata().ok()?.file_type().is_file() {
-        return None;
-    }
+fn ini_contains(location: &Path, flag: &str) -> Option<()> {
     let mut contents = String::new();
     File::open(location.join("crabpdf-install.ini"))
         .ok()?
@@ -60,8 +56,17 @@ fn maintenance_exe(location: &Path) -> Option<PathBuf> {
         .skip_while(|line| !line.trim().eq_ignore_ascii_case("[CrabPDF]"))
         .skip(1)
         .take_while(|line| !line.trim().starts_with('['))
-        .any(|line| line.trim().eq_ignore_ascii_case("AssociationMaintenance=1"))
-        .then_some(executable)
+        .any(|line| line.trim().eq_ignore_ascii_case(flag))
+        .then_some(())
+}
+
+fn maintenance_exe(location: &Path) -> Option<PathBuf> {
+    let executable = location.join("uninstall.exe");
+    if !executable.symlink_metadata().ok()?.file_type().is_file() {
+        return None;
+    }
+    ini_contains(location, "AssociationMaintenance=1")?;
+    Some(executable)
 }
 
 pub(super) fn status() -> io::Result<Status> {
@@ -70,6 +75,7 @@ pub(super) fn status() -> io::Result<Status> {
     let mut can_register = false;
     let mut can_remove = false;
     let mut default_pdf = None;
+    let mut registration_pending = false;
     let current_user = RegKey::predef(HKEY_CURRENT_USER);
     if let Some(arch) = architecture() {
         let prog_id = format!("CrabPDF.{arch}");
@@ -96,6 +102,8 @@ pub(super) fn status() -> io::Result<Status> {
         let command = read_value::<OsString>(&current_user, &command_key, "")?;
         if let Some((_, location)) = &setup {
             let can_change = maintenance_exe(location).is_some();
+            registration_pending =
+                can_change && ini_contains(location, "AssociationsPending=1").is_some();
             let owned = command
                 .as_deref()
                 .is_some_and(|value| owned_command(value, &location.join("crabpdf.exe")));
@@ -130,6 +138,7 @@ pub(super) fn status() -> io::Result<Status> {
         can_register,
         can_remove,
         can_open_settings: true,
+        registration_pending,
         note: if setup.is_none() {
             "El instalador de CrabPDF administra las asociaciones de Windows."
         } else if !can_register && !can_remove {
@@ -166,6 +175,18 @@ fn owned_command(command: &OsStr, exe: &Path) -> bool {
 }
 
 pub(super) fn change(register: bool) -> io::Result<()> {
+    maintain(if register {
+        "/ASSOCIATIONS=on"
+    } else {
+        "/ASSOCIATIONS=off"
+    })
+}
+
+pub(super) fn repair() -> io::Result<()> {
+    maintain("/ASSOCIATIONS=repair")
+}
+
+fn maintain(action: &str) -> io::Result<()> {
     let (_, location) = running_setup()
         .ok_or_else(|| io::Error::other("Esta copia no tiene una instalación compatible."))?;
     let executable = maintenance_exe(&location).ok_or_else(|| {
@@ -174,11 +195,6 @@ pub(super) fn change(register: bool) -> io::Result<()> {
     // NSIS uses an unquoted, absolute _?= directory as its final raw argument.
     let mut install_dir = OsString::from("_?=");
     install_dir.push(&location);
-    let action = if register {
-        "/ASSOCIATIONS=on"
-    } else {
-        "/ASSOCIATIONS=off"
-    };
     let exit = Command::new(executable)
         .args(["/S", action])
         .raw_arg(install_dir)

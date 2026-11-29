@@ -45,6 +45,12 @@ fn main() -> eframe::Result {
             std::process::exit(2);
         }
     };
+    #[cfg(any(windows, unix))]
+    let broker = match crabpdf::desktop::instance::prepare(&launch) {
+        crabpdf::desktop::instance::Launch::Forwarded => return Ok(()),
+        crabpdf::desktop::instance::Launch::Primary(owner) => Some(owner),
+        crabpdf::desktop::instance::Launch::Independent => None,
+    };
     let options = eframe::NativeOptions {
         viewport: branding::viewport()
             .with_inner_size([1080.0, 780.0])
@@ -55,7 +61,19 @@ fn main() -> eframe::Result {
     eframe::run_native(
         branding::NAME,
         options,
-        Box::new(move |cc| Ok(Box::new(ReaderApp::with_launch(cc, launch)))),
+        Box::new(move |cc| {
+            let app = ReaderApp::with_launch(cc, launch);
+            #[cfg(any(windows, unix))]
+            let mut app = app;
+            #[cfg(any(windows, unix))]
+            if let Some(broker) = broker {
+                let ctx = cc.egui_ctx.clone();
+                if let Ok(inbox) = broker.listen(move || ctx.request_repaint()) {
+                    app.attach_instance(inbox);
+                }
+            }
+            Ok(Box::new(app))
+        }),
     )
 }
 

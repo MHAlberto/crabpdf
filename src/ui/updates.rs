@@ -1,10 +1,14 @@
-use crate::desktop::updates::{self, Installed, Package, Update};
+use crate::desktop::updates::{
+    self, Installed, Package, UnavailableReason, UnavailableUpdate, Update,
+};
 use eframe::egui;
 use std::{sync::mpsc, thread};
 
 #[derive(Default)]
 pub(super) struct UpdateDialog {
     open: bool,
+    package: Option<Package>,
+    unavailable: Option<UnavailableUpdate>,
     status: Status,
 }
 
@@ -13,6 +17,7 @@ enum Status {
     #[default]
     Idle,
     Working(&'static str, mpsc::Receiver<Result<Status, String>>),
+    Checked(updates::UpdateCheck),
     Current,
     Available(Update),
     Installed,
@@ -33,12 +38,14 @@ impl UpdateDialog {
     }
 
     fn check(&mut self, ctx: &egui::Context) {
-        let Some(package) = Package::detect() else {
+        self.unavailable = None;
+        self.package = Package::detect();
+        let Some(package) = self.package else {
             self.status = Status::Unsupported;
             return;
         };
         self.start(ctx, "Consultando las versiones de GitHub…", move || {
-            updates::check(package).map(|update| update.map_or(Status::Current, Status::Available))
+            updates::check_details(package).map(Status::Checked)
         });
     }
 
@@ -67,6 +74,10 @@ impl UpdateDialog {
             return;
         };
         self.status = match receiver.try_recv() {
+            Ok(Ok(Status::Checked(check))) => {
+                self.unavailable = check.unavailable;
+                check.available.map_or(Status::Current, Status::Available)
+            }
             Ok(Ok(status)) => status,
             Ok(Err(error)) => Status::Error(error),
             Err(mpsc::TryRecvError::Empty) => return,
@@ -93,6 +104,17 @@ impl UpdateDialog {
             .open(&mut open)
             .show(ctx, |ui| {
                 ui.label(concat!("Versión en uso: ", env!("CARGO_PKG_VERSION")));
+                if let Some(package) = self.package {
+                    ui.weak(package.description());
+                }
+                if let Some(issue) = &self.unavailable {
+                    let message = match issue.reason {
+                        UnavailableReason::MissingPackage => "aún no tiene un paquete para esta instalación.",
+                        UnavailableReason::InvalidPackage => "tiene un paquete que no se pudo verificar.",
+                    };
+                    ui.label(format!("CrabPDF {} {message}", issue.version));
+                    ui.hyperlink_to("Ver publicación", format!("{}/tag/v{}", updates::RELEASES, issue.version));
+                }
                 ui.add_space(6.0);
                 match &self.status {
                     Status::Working(label, _) => {
@@ -101,7 +123,12 @@ impl UpdateDialog {
                             ui.label(*label);
                         });
                     }
-                    Status::Current => { ui.label("No hay una versión más reciente para este paquete."); }
+                    Status::Current => {
+                        if self.unavailable.is_none() {
+                            ui.label("Tienes la última versión publicada para este paquete.");
+                        }
+                        retry = ui.button("Volver a buscar").clicked();
+                    }
                     Status::Available(update) => {
                         ui.label(format!("CrabPDF {} está disponible.", update.version));
                         ui.hyperlink_to("Ver notas de la versión", update.notes_url());
@@ -131,7 +158,7 @@ impl UpdateDialog {
                         ui.label("Consulta los paquetes disponibles para tu plataforma.");
                         ui.hyperlink_to("Abrir descargas de GitHub", updates::RELEASES);
                     }
-                    Status::Idle | Status::ClosingForInstaller => {}
+                    Status::Idle | Status::Checked(_) | Status::ClosingForInstaller => {}
                 }
             });
         self.open = open;

@@ -191,8 +191,8 @@ jobs:
           $metadata = cargo metadata --locked --offline --no-deps --format-version 1 | ConvertFrom-Json
           $version = ($metadata.packages | Where-Object name -eq 'crabpdf').version
           $arch = '${{ matrix.architecture }}'
-          $published = Get-Content -Raw -LiteralPath 'docs/releases/v0.8.1-publication.json' | ConvertFrom-Json
-          $previous = $published.assets | Where-Object name -eq "crabpdf-0.8.1-win-$arch-setup.exe"
+          $published = Get-Content -Raw -LiteralPath 'docs/releases/v0.8.2-publication.json' | ConvertFrom-Json
+          $previous = $published.assets | Where-Object name -eq "crabpdf-0.8.2-win-$arch-setup.exe"
           if (@($previous).Count -ne 1) { throw 'Falta el instalador anterior en el manifiesto de publicación.' }
           New-Item -ItemType Directory -Force -Path 'artifacts/installer-baseline' | Out-Null
           $oldPath = "artifacts/installer-baseline/$($previous.name)"

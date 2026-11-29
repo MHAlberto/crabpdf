@@ -246,6 +246,30 @@ try {
         AssertAssociationChoice $install $true
     } finally { $runningExe.Dispose() }
 
+    # Simulate a conflicting Open command on the fixture's own ProgID after the
+    # file transaction. The installed reader and preference must survive.
+    $commandKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\CrabPDF.$Architecture\shell\open\command", $true)
+    $original = $commandKey.GetValue('')
+    $conflict = '"' + (Join-Path $root 'Other executable.exe') + '" -- "%1"'
+    try {
+        $commandKey.SetValue('', $conflict)
+        RunInstaller $installerPath "/S /UPDATE /D=$install" 7
+        CheckPayload | Out-Null
+        AssertAssociationChoice $install $true
+        if ($commandKey.GetValue('') -ne $conflict -or
+            !(Select-String -LiteralPath (Join-Path $install 'crabpdf-install.ini') -Pattern '^AssociationsPending=1$' -Quiet)) {
+            throw 'La instalación parcial no quedó marcada o cambió el comando en conflicto.'
+        }
+    } finally {
+        $commandKey.SetValue('', $original)
+        $commandKey.Dispose()
+    }
+    RunInstaller (Join-Path $install 'uninstall.exe') "/S /ASSOCIATIONS=repair _?=$install"
+    AssertRegistration $Architecture $install $true
+    if (!(Select-String -LiteralPath (Join-Path $install 'crabpdf-install.ini') -Pattern '^AssociationsPending=0$' -Quiet)) {
+        throw 'La reparación no confirmó el registro.'
+    }
+
     # Repair regenerates a missing association. An explicit opt-out on upgrade
     # removes the complete registration and remains selected during later repair.
     $iconKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\CrabPDF.$Architecture\DefaultIcon", $true)
@@ -290,7 +314,7 @@ try {
         previous_installer_version=(Get-Item -LiteralPath $initialInstaller).VersionInfo.FileVersion
         previous_installer_sha256=(Get-FileHash -LiteralPath $initialInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
         associations_enabled_by_default=$true; associations_opt_out=$true
-        association_repair=$true; association_maintenance=$true; association_cleanup=$true
+        association_repair=$true; association_maintenance=$true; association_cleanup=$true; partial_registration_recovery=$true
         open_with_registered=$true; default_apps_registered=$true; document_icon_registered=$true
         pdf_default_unchanged=$true; unicode_install_path=$true
         registry_views=@($views | ForEach-Object { $_.ToString() })

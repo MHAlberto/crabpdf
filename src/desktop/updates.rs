@@ -70,6 +70,17 @@ impl Package {
         format!("crabpdf-{version}-{suffix}")
     }
 
+    pub fn description(self) -> String {
+        match self {
+            Self::WindowsSetup(arch) => format!("Windows {arch} · Instalador"),
+            Self::WindowsPortable(arch) => format!("Windows {arch} · Portable"),
+            Self::Debian => "Ubuntu x64 · DEB".into(),
+            Self::LinuxTar => "Linux x64 · TAR".into(),
+            #[cfg(any(target_os = "macos", test))]
+            Self::MacDmg(arch) => format!("macOS {arch} · DMG"),
+        }
+    }
+
     pub fn can_install(self) -> bool {
         matches!(self, Self::WindowsSetup(_) | Self::Debian)
     }
@@ -114,7 +125,29 @@ impl Update {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum UnavailableReason {
+    MissingPackage,
+    InvalidPackage,
+}
+
+#[derive(Debug)]
+pub struct UnavailableUpdate {
+    pub version: Version,
+    pub reason: UnavailableReason,
+}
+
+#[derive(Debug, Default)]
+pub struct UpdateCheck {
+    pub available: Option<Update>,
+    pub unavailable: Option<UnavailableUpdate>,
+}
+
 pub fn check(package: Package) -> Result<Option<Update>, String> {
+    Ok(check_details(package)?.available)
+}
+
+pub fn check_details(package: Package) -> Result<UpdateCheck, String> {
     let mut body = Vec::new();
     http_get(API, MAX_METADATA, "25", &mut body)
         .map_err(|error| format!("No se pudo consultar GitHub. {error}"))?;
@@ -124,39 +157,69 @@ pub fn check(package: Package) -> Result<Option<Update>, String> {
     Ok(find_update(releases, package, &current))
 }
 
-fn find_update(releases: Vec<Release>, package: Package, current: &Version) -> Option<Update> {
-    releases
-        .into_iter()
-        .filter(|release| !release.draft)
-        .filter_map(|release| {
-            let version = Version::parse(release.tag_name.strip_prefix('v')?).ok()?;
-            // Published development releases use numeric tags such as v0.4.3.
-            if &version <= current || !version.pre.is_empty() || !version.build.is_empty() {
-                return None;
-            }
-            let name = package.asset(&version);
-            let asset = release
-                .assets
-                .into_iter()
-                .find(|asset| asset.name == name)?;
-            let sha256 = asset.digest?.strip_prefix("sha256:")?.to_ascii_lowercase();
-            if asset.state != "uploaded"
-                || !(1..=MAX_PACKAGE).contains(&asset.size)
-                || !is_sha256(&sha256)
-            {
-                return None;
-            }
-            Some(Update {
-                version,
-                package,
-                asset: AssetDownload {
+fn find_update(releases: Vec<Release>, package: Package, current: &Version) -> UpdateCheck {
+    let mut result = UpdateCheck::default();
+    for release in releases.into_iter().filter(|release| !release.draft) {
+        let Some(version) = release
+            .tag_name
+            .strip_prefix('v')
+            .and_then(|tag| Version::parse(tag).ok())
+        else {
+            continue;
+        };
+        if &version <= current || !version.pre.is_empty() || !version.build.is_empty() {
+            continue;
+        }
+        let name = package.asset(&version);
+        let asset = release.assets.into_iter().find(|asset| asset.name == name);
+        let candidate = match asset {
+            None => Err(UnavailableReason::MissingPackage),
+            Some(asset) => asset
+                .digest
+                .as_deref()
+                .and_then(|digest| digest.strip_prefix("sha256:"))
+                .filter(|digest| {
+                    asset.state == "uploaded"
+                        && (1..=MAX_PACKAGE).contains(&asset.size)
+                        && is_sha256(digest)
+                })
+                .map(|digest| AssetDownload {
                     name,
                     size: asset.size,
-                    sha256,
-                },
-            })
-        })
-        .max_by(|a, b| a.version.cmp(&b.version))
+                    sha256: digest.to_ascii_lowercase(),
+                })
+                .ok_or(UnavailableReason::InvalidPackage),
+        };
+        match candidate {
+            Ok(asset)
+                if result
+                    .available
+                    .as_ref()
+                    .is_none_or(|found| version > found.version) =>
+            {
+                result.available = Some(Update {
+                    version,
+                    package,
+                    asset,
+                });
+            }
+            Err(reason)
+                if result
+                    .unavailable
+                    .as_ref()
+                    .is_none_or(|found| version > found.version) =>
+            {
+                result.unavailable = Some(UnavailableUpdate { version, reason });
+            }
+            _ => {}
+        }
+    }
+    if let (Some(available), Some(unavailable)) = (&result.available, &result.unavailable)
+        && unavailable.version <= available.version
+    {
+        result.unavailable = None;
+    }
+    result
 }
 
 pub enum Installed {
@@ -285,6 +348,7 @@ mod tests {
                 package,
                 &current,
             )
+            .available
             .unwrap();
             assert_eq!(update.version.to_string(), "0.4.10");
             assert!(
@@ -298,6 +362,7 @@ mod tests {
                     package,
                     &current
                 )
+                .available
                 .is_none()
             );
         }
@@ -312,7 +377,18 @@ mod tests {
                 Package::WindowsSetup("x86"),
                 &current
             )
-            .is_none()
+            .unavailable
+            .is_some_and(|issue| issue.reason == UnavailableReason::MissingPackage)
+        );
+        let issue = find_update(
+            vec![release("0.5.0", Package::WindowsSetup("x64"), false, None)],
+            Package::WindowsSetup("x64"),
+            &current,
+        );
+        assert!(issue.available.is_none());
+        assert_eq!(
+            issue.unavailable.unwrap().reason,
+            UnavailableReason::InvalidPackage
         );
     }
 }

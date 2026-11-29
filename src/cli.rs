@@ -3,7 +3,7 @@ use crabpdf_core::layout::LayoutMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub const HELP: &str = "CrabPDF — lector local de documentos\n\nUso: crabpdf [opciones] [documento.pdf ...]\n\n--page N              Página inicial (desde 1)\n--zoom P              Porcentaje 8–6400, fit-page, fit-width o fit-height\n--view MODE           single, facing o book\n--continuous          Desplazamiento continuo\n--manga               Lectura de derecha a izquierda\n--rotate DEG          0, 90, 180 o 270 grados\n--search TEXT         Buscar al abrir el documento\n--colors MODE         original, inverted o grayscale\n--position JSON       Ancla de lectura versionada\n--fullscreen          Pantalla completa\n--presentation        Presentación\n--config PATH         Archivo de preferencias TOML\n--help                Mostrar esta ayuda\n--version             Mostrar la versión\n--                    Fin de opciones\n\nTambién se aceptan -page, -zoom, -view, -search, -fullscreen y -presentation.\nLos parámetros todavía no implementados producen un error explícito.";
+pub const HELP: &str = "CrabPDF — lector local de documentos\n\nUso: crabpdf [opciones] [documento.pdf ...]\n\n--page N              Página inicial (desde 1)\n--zoom P              Porcentaje 8–6400, fit-page, fit-width o fit-height\n--view MODE           single, facing o book\n--continuous          Desplazamiento continuo\n--manga               Lectura de derecha a izquierda\n--rotate DEG          0, 90, 180 o 270 grados\n--search TEXT         Buscar al abrir el documento\n--colors MODE         original, inverted o grayscale\n--position JSON       Ancla de lectura versionada\n--fullscreen          Pantalla completa\n--presentation        Presentación\n--config PATH         Archivo de preferencias TOML\n--new-window          Abrir una ventana independiente\n--help                Mostrar esta ayuda\n--version             Mostrar la versión\n--                    Fin de opciones\n\nTambién se aceptan -page, -zoom, -view, -search, -fullscreen y -presentation.\nLos parámetros todavía no implementados producen un error explícito.";
 
 #[cfg(target_os = "linux")]
 pub const INTEGRATION_HELP: &str = "\n\nIntegración con el sistema para paquetes TAR (sin otros argumentos)\n--register-integration  Registrar CrabPDF para el usuario en XDG\n--remove-integration    Retirar el registro de esta copia";
@@ -15,6 +15,7 @@ pub struct LaunchOptions {
     pub view: InitialView,
     pub fullscreen: bool,
     pub presentation: bool,
+    pub new_window: bool,
     pub config: Option<PathBuf>,
 }
 pub enum Invocation {
@@ -65,6 +66,8 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Invocation, Str
             continue;
         }
         let name = text.trim_start_matches('-');
+        // An invocation with view options keeps its own requested initial state.
+        options.new_window |= !matches!(name, "config" | "help" | "h" | "?");
         let mut value = || -> Result<OsString, String> {
             args.next()
                 .ok_or_else(|| format!("Falta el valor de {text}."))
@@ -162,6 +165,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Invocation, Str
             "config" => options.config = Some(value()?.into()),
             "fullscreen" => options.fullscreen = true,
             "presentation" => options.presentation = true,
+            "new-window" => options.new_window = true,
             _ => {
                 return Err(format!(
                     "Opción desconocida o todavía no implementada: {text}. Usa --help."

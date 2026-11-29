@@ -1,6 +1,6 @@
 # Instalador de Windows
 
-La entrega pública actual es [0.8.2](https://github.com/MHAlberto/crabpdf/releases/tag/v0.8.2). [Índice](README.md) · [Desarrollo](DEVELOPMENT.md)
+La entrega pública actual es [0.8.6](https://github.com/MHAlberto/crabpdf/releases/tag/v0.8.6). [Índice](README.md) · [Desarrollo](DEVELOPMENT.md)
 
 ## Comportamiento
 
@@ -27,7 +27,7 @@ Prepara el entorno descrito en Desarrollo:
 ```powershell
 ./scripts/Build-Installer.ps1 -Architecture x64
 ./scripts/Build-Installer.ps1 -Architecture x86
-./scripts/Test-Installer.ps1 -Architecture x64 -Installer artifacts/packages/crabpdf-0.8.5-win-x64-setup.exe
+./scripts/Test-Installer.ps1 -Architecture x64 -Installer artifacts/packages/crabpdf-0.8.6-win-x64-setup.exe
 ./scripts/Verify-Portable.ps1
 ```
 
@@ -39,10 +39,10 @@ Test-Installer usa una carpeta y un perfil de prueba. Comprueba instalación con
 
 ## Firma y evidencia
 
-Los instaladores públicos 0.8.2 tienen estado **NotSigned**. No hay un certificado de firma disponible ni se declara una certificación independiente de seguridad.
+Los instaladores públicos 0.8.6 tienen estado **NotSigned**. No hay un certificado de firma disponible ni se declara una certificación independiente de seguridad.
 
 Para firmar se necesita una identidad válida de firma de código; `scripts/Sign-Windows.ps1` documenta los parámetros. El publicador admite exigir firma con `-RequireSignedInstaller`. No se sustituyen certificados reales por certificados que simulen confianza.
 
-El [registro de publicación](releases/v0.8.2-publication.json) conserva tamaños, hashes, commit de origen y validación CI de ambas arquitecturas. El [informe 0.4.0](history/RELEASE_0_4_0.md) conserva el ensayo anterior de actualización entre versiones.
+El [registro de publicación](releases/v0.8.6-publication.json) conserva tamaños, hashes, commit de origen y validación CI de ambas arquitecturas. El [informe 0.4.0](history/RELEASE_0_4_0.md) conserva el ensayo anterior de actualización entre versiones.
 
-La revisión del asistente, Explorer, Configuración y el icono visible se registra por separado del ensayo silencioso. Consulta la [evidencia de 0.8.2](releases/v0.8.2-validation.json).
+La revisión del asistente, Explorer, Configuración y el icono visible se registra por separado del ensayo silencioso. Consulta la [evidencia de 0.8.6](releases/v0.8.6-validation.json).

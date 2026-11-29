@@ -1,6 +1,6 @@
 # Documentación de CrabPDF
 
-La versión pública es **0.6.0**, de desarrollo. [Descargas](https://github.com/MHAlberto/crabpdf/releases/tag/v0.6.0) · [Web](https://mhalberto.github.io/crabpdf/) · [Repositorio](../README.md)
+La versión pública es **0.8.6**, de desarrollo. [Descargas](https://github.com/MHAlberto/crabpdf/releases/tag/v0.8.6) · [Web](https://mhalberto.github.io/crabpdf/) · [Repositorio](../README.md)
 
 ## Empezar
 

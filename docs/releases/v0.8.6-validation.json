@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "version": "0.8.6",
+  "source_commit": "23d73192d84415a1eb967ec28b40536bbaa04913",
+  "toolchain": "1.96.0",
+  "recorded_at_utc": "2026-11-29T11:22:31.3275987Z",
+  "local_windows": {
+    "os": "Microsoft Windows NT 10.0.19045.0",
+    "fmt": "passed",
+    "clippy": "passed",
+    "workspace": {
+      "passed": 122,
+      "failed": 0,
+      "ignored": 30
+    },
+    "native_x64": {
+      "passed": 150,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native_wow64": {
+      "passed": 150,
+      "failed": 0,
+      "ignored": 0
+    },
+    "instance_processes": [
+      "x64",
+      "x86 under WOW64"
+    ],
+    "catalog_code": "100001",
+    "previous_reader": {
+      "public_api_verified": true,
+      "public_api_targets": [
+        "Windows x64 installed",
+        "Windows x64 portable"
+      ],
+      "selector_using_real_public_response": "passed for eight package types"
+    }
+  },
+  "targeted_changes": {
+    "full_rereads_removed_per_verified_download": 1,
+    "profile_maximum_bytes": 33554432,
+    "unchanged_snapshot_rewrites_profile": false
+  },
+  "packaging_source_recovery": "Windows TIFF and zlib matched their pinned hashes. The macOS fallback verified the archive and formula digests.",
+  "workspace_cleanup": {
+    "generated_directories_removed": 247,
+    "generated_files_removed": 48871.0,
+    "logical_bytes_removed": 13351274707.0,
+    "free_space_change_bytes": 12107534336
+  },
+  "workflows": {
+    "ci": "https://github.com/MHAlberto/crabpdf/actions/runs/46222116654",
+    "packages": "https://github.com/MHAlberto/crabpdf/actions/runs/46222116896",
+    "publishing": "https://github.com/MHAlberto/crabpdf/actions/runs/46223208888"
+  },
+  "limitations": [
+    "Windows x86 was tested under WOW64. The Windows default app was preserved.",
+    "Linux desktop checks used GIO and Xvfb. No whole-reader performance benchmark was repeated."
+  ]
+}

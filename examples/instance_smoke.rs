@@ -108,10 +108,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(other.0.try_wait()?.is_none());
     assert!(tabs(&root, "main", &[first, second, third]));
 
+    // Each process owns its own view even when both show the same document.
+    let profile = root.join("main.toml");
+    let original = ProfileStore::load(&profile)?.session;
     let mut separate = Reader::start(&executable, &root, "main", &[second], true)?;
     until(
-        || Ok(tabs(&root, "main", &[second])),
-        "explicit independent window did not open",
+        || {
+            Ok(ProfileStore::load(&profile).is_ok_and(|preferences| {
+                let views = &preferences.session;
+                views.len() == original.len() + 1
+                    && original.iter().all(|prior| {
+                        views
+                            .iter()
+                            .any(|view| view.view_id == prior.view_id && view.path == prior.path)
+                    })
+                    && views.iter().any(|view| {
+                        view.path.file_name() == Some(std::ffi::OsStr::new(second))
+                            && view.view_id.is_some()
+                            && original.iter().all(|prior| prior.view_id != view.view_id)
+                    })
+            }))
+        },
+        "the independent window did not save its view alongside the primary tabs",
     )?;
     assert!(separate.0.try_wait()?.is_none());
     assert!(primary.0.try_wait()?.is_none());

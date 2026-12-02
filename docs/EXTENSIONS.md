@@ -45,7 +45,7 @@ El SDK 0.5 añade la propiedad opcional `panel`. El host reconoce `reading_stati
 
 ## Herramientas de oficina
 
-Los paquetes **Organizar PDF** (100007) y **Editar y firmar PDF** (100008) requieren CrabPDF 0.8.7. Los códigos están reservados para el catálogo. Mientras los ZIP estén pendientes de publicación, instala ambos paquetes desde carpeta.
+Con CrabPDF 0.8.7, abre **Extensiones → Gestor de extensiones → Catálogo** y busca **100007** para Organizar PDF o **100008** para Editar y firmar PDF. Tras instalar y activar el paquete, abre su panel desde **Herramientas**. También puedes construir los ZIP e instalarlos desde carpeta.
 
 ```powershell
 ./scripts/Build-ToolExtensions.ps1 -Target x86_64-pc-windows-msvc -PdfOrganizer
@@ -61,7 +61,7 @@ Abre **Atajos de teclado** al pie del panel para asignar teclas a **Abrir** y **
 
 La guía de [formatos y anotaciones](FORMATS_AND_ANNOTATIONS.md) describe cómo resaltar, subrayar, añadir marcas y guardarlas en una copia con el lector base.
 
-Para publicar estos dos paquetes, añade los assets verificados a su entrada en el grupo `office` de [extensions.json](site/extensions.json) y retira la propiedad `local_only`. El sitio incorpora entonces el código al catálogo consultado por la aplicación.
+Para publicar una actualización de estas herramientas, actualiza la versión y los assets verificados en el grupo `office` de [extensions.json](site/extensions.json). El sitio incorpora esos datos al catálogo consultado por la aplicación.
 
 ## Instalar por código
 

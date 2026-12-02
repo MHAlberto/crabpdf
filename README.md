@@ -48,6 +48,10 @@ Abre **Extensiones → Gestor de extensiones → Catálogo**, escribe el código
 
 [Catálogo y compatibilidad](https://mhalberto.github.io/crabpdf/extensions/) · [Crear una extensión en Rust](docs/EXTENSIONS.md)
 
+## Contribuidores
+
+- [M.H. Alberto (@MHAlberto)](https://github.com/MHAlberto), responsable del proyecto y colaborador en el diseño y la definición de funcionalidades.
+
 ## Desarrollo
 
 CrabPDF 0.8.6 verifica las descargas mientras las guarda y evita reescribir perfiles sin cambios. [Notas de 0.8.6](docs/releases/v0.8.6.md) · [Integración con el sistema](docs/USAGE.md#integración-con-el-sistema)

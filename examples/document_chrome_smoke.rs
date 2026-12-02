@@ -84,8 +84,7 @@ impl Smoke {
             }
             7 | 12 | 16 => self.pointer(outside, None),
             8 | 17 => self.pointer(outside, Some(false)),
-            9 => self.app.execute(Action::NextTab, ctx),
-            10 => self.app.execute(Action::PreviousTab, ctx),
+            10 => self.app.open_path(fixture("reading-sample.pdf")),
             13 => self.pointer(inside, None),
             14 => self.pointer(inside, Some(false)),
             18 => {
@@ -126,7 +125,7 @@ impl Smoke {
         {
             return Err("Se mezclaron favoritos de otros libros".into());
         }
-        if matches!(self.phase, 8 | 10)
+        if self.phase == 10
             && book == Some(&a)
             && page == Some(1)
             && loaded
@@ -139,7 +138,7 @@ impl Smoke {
             );
             if (expected.0 - actual.0).abs() > 0.04 || (expected.1 - actual.1).abs() > 0.04 {
                 return Err(format!(
-                    "La duplicación movió la vista: {expected:?} -> {actual:?}"
+                    "Reabrir el libro movió la vista: {expected:?} -> {actual:?}"
                 ));
             }
         }
@@ -185,13 +184,7 @@ impl Smoke {
                     && favorites[0].label == "Solo libro B"
             }
             6 | 7 | 11 | 12 | 13 | 15 | 16 => self.began.elapsed() > Duration::from_millis(120),
-            8 => {
-                loaded
-                    && self.app.tab_count() == 2
-                    && book == Some(&a)
-                    && page == Some(1)
-                    && self.app.state().zoom == Zoom::Percent(125)
-            }
+            8 => loaded && self.app.tab_count() == 1 && book == Some(&b),
             9 => loaded && book == Some(&b) && favorites.len() == 1,
             10 => {
                 loaded

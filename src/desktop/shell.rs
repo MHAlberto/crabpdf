@@ -1,6 +1,11 @@
 use crabpdf_runtime::paths::config_path;
 use std::env;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::mpsc::{self, Receiver};
+
+const TAB_MOVE_RECEIPT: &str = "CRABPDF_TAB_MOVE_RECEIPT";
 
 pub fn new_window(path: Option<&Path>) -> Result<(), crabpdf_core::document::ReaderError> {
     new_window_with_paths(
@@ -15,7 +20,7 @@ pub fn new_window_with_paths(
 ) -> Result<(), crabpdf_core::document::ReaderError> {
     let executable = env::current_exe().map_err(platform_error)?;
     let mut command = std::process::Command::new(executable);
-    command.arg("--new-window");
+    command.arg("--new-window").env_remove(TAB_MOVE_RECEIPT);
     if let Some(config) = &paths.config {
         command.arg("--config").arg(config);
     }
@@ -38,6 +43,47 @@ pub fn document_window_with_paths(
     Ok(())
 }
 
+pub(crate) fn move_document_window(
+    saved: &crabpdf_application::profile::StoredDocument,
+    paths: &crabpdf_runtime::paths::AppPaths,
+    repaint: impl FnOnce() + Send + 'static,
+) -> Result<Receiver<bool>, crabpdf_core::document::ReaderError> {
+    let mut command =
+        document_window_command(env::current_exe().map_err(platform_error)?, saved, paths)?;
+    command.env(TAB_MOVE_RECEIPT, "1").stdout(Stdio::piped());
+    let (sender, receiver) = mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name("crabpdf-tab-move".into())
+        .spawn(move || {
+            let mut child = command.spawn();
+            let ready = child.as_mut().ok().is_some_and(|process| {
+                process.stdout.take().is_some_and(|mut pipe| {
+                    let mut response = [0];
+                    pipe.read_exact(&mut response).is_ok() && response == [1]
+                })
+            });
+            let _ = sender.send(ready);
+            repaint();
+            // Reap the subprocess when its window closes, especially on Unix.
+            if let Ok(mut child) = child {
+                let _ = child.wait();
+            }
+        })
+        .map_err(platform_error)?;
+    Ok(receiver)
+}
+
+pub(crate) fn expects_tab_move_receipt() -> bool {
+    env::var_os(TAB_MOVE_RECEIPT).is_some_and(|value| value == "1")
+}
+
+pub(crate) fn send_tab_move_receipt(ready: bool) {
+    let mut stdout = io::stdout().lock();
+    let _ = stdout
+        .write_all(&[u8::from(ready)])
+        .and_then(|()| stdout.flush());
+}
+
 fn document_window_command(
     executable: PathBuf,
     saved: &crabpdf_application::profile::StoredDocument,
@@ -48,7 +94,7 @@ fn document_window_command(
         layout::LayoutMode,
     };
     let mut command = std::process::Command::new(executable);
-    command.arg("--new-window");
+    command.arg("--new-window").env_remove(TAB_MOVE_RECEIPT);
     if let Some(config) = &paths.config {
         command.arg("--config").arg(config);
     }

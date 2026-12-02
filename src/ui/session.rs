@@ -1,7 +1,88 @@
 //! Desktop session coordination. Reading rules live in crabpdf-application.
 use super::*;
+use std::sync::mpsc::{Receiver, TryRecvError};
+
+pub(super) struct PendingTabMove {
+    id: DocumentId,
+    saved: StoredDocument,
+    receiver: Receiver<bool>,
+    deadline: Instant,
+}
 
 impl ReaderApp {
+    pub(super) fn move_tab_to_window(&mut self, id: DocumentId, ctx: &egui::Context) {
+        if self.pending_tab_move.is_some() {
+            return;
+        }
+        let Some(saved) = self
+            .tabs
+            .iter()
+            .find(|tab| tab.reader.id == id)
+            .and_then(Tab::stored)
+        else {
+            return;
+        };
+        let repaint = ctx.clone();
+        match platform::move_document_window(&saved, &self.app_paths, move || {
+            repaint.request_repaint()
+        }) {
+            Ok(receiver) => {
+                let timeout = Duration::from_secs(30);
+                self.pending_tab_move = Some(PendingTabMove {
+                    id,
+                    saved,
+                    receiver,
+                    deadline: Instant::now() + timeout,
+                });
+                ctx.request_repaint_after(timeout);
+            }
+            Err(error) => self.notice = Some(error.to_string()),
+        }
+    }
+
+    pub(super) fn poll_tab_move(&mut self, ctx: &egui::Context) {
+        if self.tab_move_receipt {
+            let opened = self
+                .tabs
+                .first()
+                .is_some_and(|tab| tab.reader.state.document.is_some());
+            let failed = self.worker.is_none()
+                || self.tabs.first().is_none_or(|tab| {
+                    tab.reader.state.opening.is_none() && !tab.reader.password_needed
+                });
+            if opened || failed {
+                self.tab_move_receipt = false;
+                platform::send_tab_move_receipt(opened);
+                if !opened {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+        let Some(pending) = &self.pending_tab_move else {
+            return;
+        };
+        let response = match pending.receiver.try_recv() {
+            Ok(ready) => ready,
+            Err(TryRecvError::Empty) if Instant::now() < pending.deadline => return,
+            Err(_) => false,
+        };
+        let pending = self.pending_tab_move.take().expect("checked above");
+        let Some(index) = self.tabs.iter().position(|tab| tab.reader.id == pending.id) else {
+            return;
+        };
+        if !response {
+            self.notice =
+                Some("La nueva ventana no confirmó la apertura. La pestaña sigue aquí.".into());
+        } else if self.tabs[index].stored().as_ref() != Some(&pending.saved) {
+            self.notice = Some(
+                "La vista cambió durante el traslado. Las dos ventanas siguen abiertas.".into(),
+            );
+        } else {
+            self.close_index(index);
+            self.reveal_tab = true;
+        }
+    }
+
     pub fn open_path(&mut self, path: PathBuf) {
         self.open_document(path, None);
     }

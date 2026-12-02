@@ -5,11 +5,13 @@ use crate::document::{
 };
 mod bindings;
 pub mod discovery;
+pub mod editing;
 mod export;
 mod geometry;
 mod markup;
 mod markup_geometry;
 mod metadata;
+pub mod organize;
 mod render;
 mod text;
 

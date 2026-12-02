@@ -4,7 +4,9 @@
 
 ## Abrir y leer
 
-Abre archivos con el botón de carpeta, Ctrl+O o arrastrándolos a la ventana. Cada documento tiene su pestaña. Arrastrar una pestaña fuera de la barra abre otra ventana con su página, zoom y punto de lectura; Escape cancela el gesto.
+Abre archivos con el botón de carpeta, Ctrl+O o arrastrándolos a la ventana. Para mover un documento con su página, zoom y punto de lectura, arrastra la pestaña fuera de la barra. La pestaña original se cierra cuando la nueva ventana confirma la apertura. Pulsa Escape para cancelar el arrastre.
+
+Si el archivo cambió en disco, pulsa el botón **Recargar** o **Ctrl+R** (**⌘+R** en macOS). CrabPDF vuelve a leer el archivo y conserva la vista cuando la paginación sigue siendo compatible.
 
 Los documentos nuevos empiezan en lectura continua ajustada al ancho. **Vertical** aplica ese modo a un documento que ya estaba abierto. Los modos guardados de otros documentos se conservan.
 
@@ -86,6 +88,7 @@ En Windows también puedes copiar con **Ctrl+Insert**. Los campos de búsqueda m
 | Zoom / ajustar página / tamaño real / ancho | Ctrl y +/− / Ctrl+0 / Ctrl+1 / Ctrl+2 |
 | Una página / enfrentadas / libro | Ctrl+6 / Ctrl+7 / Ctrl+8 |
 | Siguiente pestaña / reabrir cerrada | Ctrl+Tab / Ctrl+Mayús+T |
+| Recargar el archivo desde disco | Ctrl+R / ⌘+R |
 | Pantalla completa / presentación | F11 / F5 |
 | Invertir / restaurar colores | F6, también Mayús+I |
 | Barra / menú / panel lateral | F8 / F9 / F12 |

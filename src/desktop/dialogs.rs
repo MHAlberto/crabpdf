@@ -76,6 +76,48 @@ impl PendingDialog {
             future: Box::pin(async move { future.await.map(|file| vec![file]) }),
         }
     }
+    pub fn pdf_attachments(id: DocumentId) -> Self {
+        let future = rfd::AsyncFileDialog::new()
+            .set_title("Agregar archivos para combinar")
+            .add_filter("PDF", &["pdf"])
+            .pick_files();
+        Self {
+            document: Some(id),
+            future: Box::pin(future),
+        }
+    }
+
+    pub fn organized_pdf(id: DocumentId, name: String) -> Self {
+        Self::pdf_destination(id, name, "Exportar páginas a un PDF nuevo")
+    }
+
+    pub fn edit_pdf(id: DocumentId, name: String) -> Self {
+        Self::pdf_destination(id, name, "Guardar PDF editado")
+    }
+
+    fn pdf_destination(id: DocumentId, name: String, title: &str) -> Self {
+        let future = rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .add_filter("PDF", &["pdf"])
+            .set_file_name(name)
+            .save_file();
+        Self {
+            document: Some(id),
+            future: Box::pin(async move { future.await.map(|file| vec![file]) }),
+        }
+    }
+
+    pub fn editor_image(id: DocumentId) -> Self {
+        let future = rfd::AsyncFileDialog::new()
+            .set_title("Elegir imagen")
+            .add_filter("Imágenes PNG y JPEG", &["png", "jpg", "jpeg"])
+            .pick_file();
+        Self {
+            document: Some(id),
+            future: Box::pin(async move { future.await.map(|file| vec![file]) }),
+        }
+    }
+
     pub fn markdown(id: DocumentId, name: String) -> Self {
         let future = rfd::AsyncFileDialog::new()
             .set_title("Exportar cuaderno")

@@ -118,6 +118,23 @@ jobs:
           "RUST_READER_PDFIUM=$((Resolve-Path (Join-Path $destination $library)).Path)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Functional engine tests (no window)
         run: cargo test --locked --target '${{ matrix.target }}' --test native_pdf -- --ignored --test-threads=1
+      - name: Test local PDF office exports
+        shell: bash
+        run: |
+          cargo test --locked --target '${{ matrix.target }}' --test pdf_organizer_native -- --ignored --test-threads=1
+          cargo test --locked --target '${{ matrix.target }}' -p crabpdf-runtime --lib pdfium::editing -- --ignored --test-threads=1
+      - name: Package optional office panels
+        shell: pwsh
+        run: |
+          ./scripts/Build-ToolExtensions.ps1 -Target '${{ matrix.target }}' -PdfOrganizer
+          ./scripts/Build-ToolExtensions.ps1 -Target '${{ matrix.target }}' -PdfEditor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: office-tools-${{ matrix.target }}
+          path: |
+            artifacts/site-extensions/pdf-organizer-*.zip
+            artifacts/site-extensions/pdf-editor-*.zip
+          if-no-files-found: error
       - name: Package optional reading panels
         shell: pwsh
         run: |

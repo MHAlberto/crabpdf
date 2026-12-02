@@ -9,7 +9,7 @@ CloseRight,"Cerrar pestañas a la derecha","",true,"Funcional: conectada al desp
 Reopen,"Reabrir último documento cerrado","Ctrl/⌘ + Mayús + T",false,"Funcional: conectada al despachador; disponibilidad según contexto"
 SaveAs,"Guardar una copia","Ctrl/⌘ + S",true,"Funcional: conectada al despachador; disponibilidad según contexto"
 Print,"Imprimir…","Ctrl/⌘ + P",true,"Funcional: conectada al despachador; disponibilidad según contexto"
-Reload,"Recargar documento","R",true,"Funcional: conectada al despachador; disponibilidad según contexto"
+Reload,"Recargar documento","Ctrl/⌘+R / R",true,"Funcional: conectada al despachador; disponibilidad según contexto"
 NewWindow,"Nueva ventana","Ctrl/⌘ + N",false,"Funcional: conectada al despachador; disponibilidad según contexto"
 DuplicateWindow,"Duplicar en otra ventana","Ctrl/⌘ + Mayús + N",true,"Funcional: conectada al despachador; disponibilidad según contexto"
 DuplicateTab,"Duplicar en otra pestaña","",true,"Funcional: conectada al despachador; disponibilidad según contexto"

@@ -12,6 +12,8 @@ mod key_scroll;
 mod motion;
 mod notebook;
 mod panels;
+mod pdf_editor;
+mod pdf_organizer;
 mod printing;
 mod raster;
 mod requests;
@@ -131,6 +133,8 @@ pub struct ReaderApp {
     notebook: notebook::NotebookPanel,
     collections: collections::Collections,
     printing: printing::PrintDialog,
+    pdf_editor: pdf_editor::PdfEditor,
+    pdf_organizer: pdf_organizer::PdfOrganizer,
     notice: Option<String>,
     notice_started: Option<(String, Instant)>,
     last_title: Option<WindowTitleIdentity>,
@@ -142,6 +146,8 @@ pub struct ReaderApp {
     markup_button: Option<egui::Rect>,
     facing_button: Option<egui::Rect>,
     tab_drag: Option<u64>,
+    pending_tab_move: Option<session::PendingTabMove>,
+    tab_move_receipt: bool,
     tab_buttons: Vec<(u64, egui::Rect)>,
     favorite_buttons: Vec<(usize, egui::Rect)>,
     favorite_toggle: Option<egui::Rect>,
@@ -226,11 +232,16 @@ impl ReaderApp {
         cc: &eframe::CreationContext<'_>,
         options: crate::cli::LaunchOptions,
     ) -> Self {
-        let mut app = Self::with_config(
+        let tab_move_receipt =
+            options.new_window && options.files.len() == 1 && platform::expects_tab_move_receipt();
+        let owns_existing_session = !options.new_window || options.files.is_empty();
+        let mut app = Self::with_config_for_window(
             cc,
             options.files.first().cloned(),
             options.config.or_else(crabpdf_runtime::paths::config_path),
+            owns_existing_session,
         );
+        app.tab_move_receipt = tab_move_receipt;
         for path in options.files.into_iter().skip(1) {
             app.open_path(path);
         }
@@ -252,10 +263,21 @@ impl ReaderApp {
         initial_path: Option<PathBuf>,
         config_path: Option<PathBuf>,
     ) -> Self {
+        Self::with_config_for_window(cc, initial_path, config_path, true)
+    }
+
+    fn with_config_for_window(
+        cc: &eframe::CreationContext<'_>,
+        initial_path: Option<PathBuf>,
+        config_path: Option<PathBuf>,
+        owns_existing_session: bool,
+    ) -> Self {
         let repaint = cc.egui_ctx.clone();
-        let services = crate::desktop::bootstrap::DesktopServices::start(config_path, move || {
-            repaint.request_repaint()
-        });
+        let services = crate::desktop::bootstrap::DesktopServices::start(
+            config_path,
+            owns_existing_session,
+            move || repaint.request_repaint(),
+        );
         let preferences = services.preferences;
         theme::apply(&cc.egui_ctx, preferences.theme);
         cc.egui_ctx
@@ -337,12 +359,16 @@ impl ReaderApp {
             notebook: notebook::NotebookPanel::default(),
             collections: collections::Collections::default(),
             printing: printing::PrintDialog::default(),
+            pdf_editor: pdf_editor::PdfEditor::default(),
+            pdf_organizer: pdf_organizer::PdfOrganizer::default(),
             notice: None,
             notice_started: None,
             entrance: motion::Entrance::default(),
             markup_button: None,
             facing_button: None,
             tab_drag: None,
+            pending_tab_move: None,
+            tab_move_receipt: false,
             tab_buttons: Vec::new(),
             favorite_buttons: Vec::new(),
             favorite_toggle: None,
@@ -558,6 +584,7 @@ impl eframe::App for ReaderApp {
         }
         self.poll_dialog(ctx);
         self.poll_worker(ctx);
+        self.poll_tab_move(ctx);
         self.updates.poll(ctx);
         self.poll_extensions(ctx);
         if self.presentation && self.state().document.is_none() {
@@ -682,7 +709,19 @@ impl eframe::App for ReaderApp {
             .details
             .as_ref()
             .is_some_and(|details| details.can_copy);
+        let office_panel = (!self.presentation)
+            .then(|| self.extensions.active_pdf_panel())
+            .flatten();
+        self.show_pdf_editor(
+            ui,
+            office_panel == Some(crabpdf_extension_api::HostPanel::PdfEditor),
+        );
+        self.show_pdf_organizer(
+            ui,
+            office_panel == Some(crabpdf_extension_api::HostPanel::PdfOrganizer),
+        );
         if !self.presentation
+            && office_panel.is_none()
             && self.extensions.dock(
                 ui,
                 &self.app_paths.data,

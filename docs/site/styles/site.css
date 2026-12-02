@@ -250,6 +250,9 @@ figcaption { color: var(--muted); font-size: .76rem; margin-top: .58rem; }
   max-width: 56rem;
   margin-top: clamp(2rem, 5vw, 4rem);
 }
+.extension-group + .extension-group { margin-top: 2.2rem; }
+.extension-group > h2 { font-size: 1.52rem; margin-block-end: .8rem; }
+.extension-group-note { color: var(--muted); margin-block-end: .85rem; }
 .extension-entry {
   padding-block: 1.12rem;
   border-top: 1px solid var(--line);
@@ -258,7 +261,7 @@ figcaption { color: var(--muted); font-size: .76rem; margin-top: .58rem; }
   gap: 1rem;
 }
 .extension-entry:last-child { border-bottom: 1px solid var(--line); }
-.extension-entry h2 { font-size: 1.52rem; }
+.extension-entry h3 { font-size: 1.25rem; }
 .extension-entry p { color: var(--muted); margin-top: .46rem; }
 .extension-entry .extension-meta { font-size: .79rem; margin-top: .72rem; }
 .extension-code { align-self: start; text-align: end; }

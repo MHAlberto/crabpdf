@@ -43,6 +43,26 @@ Los paquetes locales se preparan con `scripts/Build-ToolExtensions.ps1 -Target x
 
 El SDK 0.5 añade la propiedad opcional `panel`. El host reconoce `reading_statistics` y `reading_guide` con `executable = ""` y `commands = []`. El protocolo de ejecución se mantiene en API 1 y los manifiestos existentes siguen siendo compatibles.
 
+## Herramientas de oficina
+
+Los paquetes **Organizar PDF** (100007) y **Editar y firmar PDF** (100008) requieren CrabPDF 0.8.7. Los códigos están reservados para el catálogo. Mientras los ZIP estén pendientes de publicación, instala ambos paquetes desde carpeta.
+
+```powershell
+./scripts/Build-ToolExtensions.ps1 -Target x86_64-pc-windows-msvc -PdfOrganizer
+./scripts/Build-ToolExtensions.ps1 -Target x86_64-pc-windows-msvc -PdfEditor
+```
+
+Cambia el target por el de tu edición de CrabPDF. Los ZIP quedan en `artifacts/site-extensions`. En **Extensiones → Gestor de extensiones → Desde carpeta…**, abre la carpeta correspondiente dentro de `artifacts/extension-build`, elige **Instalar paquete** y pulsa **Activar**. Con un PDF abierto, selecciona el panel en **Herramientas**.
+
+- **Organizar PDF** extrae, quita, gira y reordena páginas. También divide por rangos o combina documentos. La herramienta requiere PDF sin cifrado, formularios interactivos ni firmas digitales.
+- **Editar y firmar PDF** añade texto, imágenes, numeración, marcas de agua y firmas visuales escritas o dibujadas. Guarda una copia para cada operación. La firma visual prescinde de certificado digital. El editor admite PDF sin cifrado ni firmas digitales.
+
+Abre **Atajos de teclado** al pie del panel para asignar teclas a **Abrir** y **Cerrar**. Guarda las copias en un disco que admita enlaces físicos, como NTFS o ext4.
+
+La guía de [formatos y anotaciones](FORMATS_AND_ANNOTATIONS.md) describe cómo resaltar, subrayar, añadir marcas y guardarlas en una copia con el lector base.
+
+Para publicar estos dos paquetes, añade los assets verificados a su entrada en el grupo `office` de [extensions.json](site/extensions.json) y retira la propiedad `local_only`. El sitio incorpora entonces el código al catálogo consultado por la aplicación.
+
 ## Instalar por código
 
 Abre el [catálogo oficial](https://mhalberto.github.io/crabpdf/extensions/) y copia el código de seis cifras. Abre **Extensiones → Gestor de extensiones → Catálogo**, introduce el código en **Instalar por código** y pulsa **Consultar**. Revisa la ficha antes de pulsar **Descargar e instalar**. Luego pulsa **Activar**. El código `100001` instala el ejemplo **Información de la selección**.

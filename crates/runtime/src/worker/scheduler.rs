@@ -3,9 +3,11 @@
 //! A waiting search receives one page after four speculative renders.
 use super::worker_error;
 use crate::document::{DocumentId, ReaderError, RenderKey, SearchRequest, TextMarkup};
+use crate::pdfium::{editing::EditPdfRequest, organize::OrganizeRequest};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex};
 
 pub(super) enum Command {
@@ -27,6 +29,16 @@ pub(super) enum Command {
     SearchPage(SearchRequest, usize),
     Save(DocumentId, PathBuf),
     PreparePrint(DocumentId, PathBuf, String),
+    OrganizePdf(
+        DocumentId,
+        OrganizeRequest,
+        Sender<Result<Vec<PathBuf>, ReaderError>>,
+    ),
+    EditPdf(
+        DocumentId,
+        EditPdfRequest,
+        Sender<Result<PathBuf, ReaderError>>,
+    ),
     Mark(DocumentId, TextMarkup),
     UndoMark(DocumentId),
 }
@@ -41,6 +53,8 @@ impl Command {
             | Self::Capture(id, ..)
             | Self::Save(id, ..)
             | Self::PreparePrint(id, ..)
+            | Self::OrganizePdf(id, ..)
+            | Self::EditPdf(id, ..)
             | Self::Mark(id, ..)
             | Self::UndoMark(id) => *id,
             Self::Render(key) | Self::ReleaseRender(key) => key.document_id,

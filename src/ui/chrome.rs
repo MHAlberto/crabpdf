@@ -202,7 +202,7 @@ impl ReaderApp {
                                                                 )
                                                                 .on_hover_ui(|ui| {
                                                                     ui.label(tab.reader.path.display().to_string());
-                                                                    ui.label("Arrastra fuera de la barra para abrir otra ventana.");
+                                                                    ui.label("Arrastra fuera de la barra para mover a otra ventana.");
                                                                 })
                                                                 .on_hover_cursor(egui::CursorIcon::Grab);
                                                             self.tab_buttons.push((tab.reader.id, button.rect));
@@ -328,19 +328,15 @@ impl ReaderApp {
         let pointer = ui.input(|i| i.pointer.interact_pos());
         let outside = pointer.is_some_and(|pos| !bar.response.rect.expand(12.0).contains(pos));
         if self.tab_drag.is_some() && ui.input(|i| i.pointer.primary_down()) {
-            ui.ctx().set_cursor_icon(if outside {
-                egui::CursorIcon::Copy
-            } else {
-                egui::CursorIcon::Grabbing
-            });
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             if outside && let Some(pos) = pointer {
-                egui::Area::new(egui::Id::new("duplicate-tab-drag-hint"))
+                egui::Area::new(egui::Id::new("move-tab-drag-hint"))
                     .order(egui::Order::Tooltip)
                     .interactable(false)
                     .fixed_pos(pos + egui::vec2(12.0, 18.0))
                     .show(ui.ctx(), |ui| {
                         egui::Frame::popup(ui.style()).show(ui, |ui| {
-                            ui.label("Soltar para abrir en otra ventana");
+                            ui.label("Soltar para mover a otra ventana");
                         });
                     });
             }
@@ -348,11 +344,8 @@ impl ReaderApp {
         if ui.input(|i| i.pointer.button_released(egui::PointerButton::Primary))
             && let Some(id) = self.tab_drag.take()
             && outside
-            && let Some(index) = self.tabs.iter().position(|tab| tab.reader.id == id)
-            && self.tabs[index].reader.state.document.is_some()
         {
-            activate = Some(index);
-            action = Some(Action::DuplicateWindow);
+            self.move_tab_to_window(id, ui.ctx());
         }
         if let Some(index) = activate {
             self.active = index;

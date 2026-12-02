@@ -4,9 +4,13 @@ param(
     [string]$Python = 'python',
     [switch]$Ocr,
     [switch]$Statistics,
-    [switch]$ReadingGuide
+    [switch]$ReadingGuide,
+    [switch]$PdfOrganizer,
+    [switch]$PdfEditor
 )
 $ErrorActionPreference = 'Stop'
+$selected = @($Ocr, $Statistics, $ReadingGuide, $PdfOrganizer, $PdfEditor) | Where-Object { $_ }
+if (@($selected).Count -gt 1) { throw 'Elige una herramienta por invocación.' }
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Push-Location -LiteralPath $root
 try {
@@ -17,7 +21,11 @@ try {
         if ($LASTEXITCODE) { throw 'No se pudo empaquetar OCR.' }
         return
     }
-    $name = if ($Statistics) { 'reading-stats' } elseif ($ReadingGuide) { 'reading-guide' } else { 'pomodoro' }
+    $name = if ($Statistics) { 'reading-stats' }
+        elseif ($ReadingGuide) { 'reading-guide' }
+        elseif ($PdfOrganizer) { 'pdf-organizer' }
+        elseif ($PdfEditor) { 'pdf-editor' }
+        else { 'pomodoro' }
     $folder = Join-Path $root "artifacts/extension-build/$name-$Target"
     New-Item -ItemType Directory -Force $folder | Out-Null
     $manifest = [IO.File]::ReadAllText((Join-Path $root "extensions/$name/extension.toml"))
@@ -29,9 +37,20 @@ try {
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $true)
         try {
             foreach ($file in @('extension.toml', 'LICENSE')) {
-                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                    $zip, (Join-Path $folder $file), $file, [IO.Compression.CompressionLevel]::Optimal
-                ) | Out-Null
+                $source = Join-Path $folder $file
+                if ($PdfOrganizer -or $PdfEditor) {
+                    $entry = $zip.CreateEntry($file, [IO.Compression.CompressionLevel]::Optimal)
+                    $entry.LastWriteTime = [DateTimeOffset]'2000-01-01T00:00:00Z'
+                    $inputFile = [IO.File]::OpenRead($source)
+                    try {
+                        $zipFile = $entry.Open()
+                        try { $inputFile.CopyTo($zipFile) } finally { $zipFile.Dispose() }
+                    } finally { $inputFile.Dispose() }
+                } else {
+                    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                        $zip, $source, $file, [IO.Compression.CompressionLevel]::Optimal
+                    ) | Out-Null
+                }
             }
         } finally { $zip.Dispose() }
     } finally { $stream.Dispose() }

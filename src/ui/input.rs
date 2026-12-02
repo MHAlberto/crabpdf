@@ -466,6 +466,7 @@ impl ReaderApp {
             ),
             (egui::Modifiers::COMMAND, egui::Key::Num2, Action::FitWidth),
             (egui::Modifiers::COMMAND, egui::Key::C, Action::Copy),
+            (egui::Modifiers::COMMAND, egui::Key::R, Action::Reload),
             (
                 egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
                 egui::Key::L,

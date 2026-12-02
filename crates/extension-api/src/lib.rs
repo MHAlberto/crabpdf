@@ -38,6 +38,8 @@ pub struct Manifest {
 pub enum HostPanel {
     ReadingStatistics,
     ReadingGuide,
+    PdfOrganizer,
+    PdfEditor,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

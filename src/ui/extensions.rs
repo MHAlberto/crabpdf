@@ -245,6 +245,17 @@ impl Extensions {
             .iter()
             .filter(|package| package.enabled)
         {
+            if matches!(
+                package.manifest.panel,
+                Some(HostPanel::PdfOrganizer | HostPanel::PdfEditor)
+            ) {
+                if ui.button(&package.manifest.name).clicked() {
+                    self.panels.open(package);
+                    self.open = false;
+                    ui.close();
+                }
+                continue;
+            }
             ui.menu_button(&package.manifest.name, |ui| {
                 if ui.button("Abrir").clicked() {
                     self.panels.open(package);
@@ -263,6 +274,77 @@ impl Extensions {
                 }
             });
         }
+    }
+
+    pub(super) fn active_pdf_panel(&self) -> Option<HostPanel> {
+        if !self.dock_visible() {
+            return None;
+        }
+        let id = self.panels.active.as_ref()?;
+        let panel = self
+            .inventory
+            .packages
+            .iter()
+            .find(|package| package.enabled && &package.manifest.id == id)?
+            .manifest
+            .panel?;
+        if matches!(panel, HostPanel::PdfOrganizer | HostPanel::PdfEditor) {
+            Some(panel)
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn office_dock(
+        &mut self,
+        parent: &mut egui::Ui,
+        data: &std::path::Path,
+        body: impl FnOnce(&mut egui::Ui),
+    ) {
+        let Some(package) = self
+            .inventory
+            .packages
+            .iter()
+            .find(|package| {
+                package.enabled && self.panels.active.as_ref() == Some(&package.manifest.id)
+            })
+            .cloned()
+        else {
+            return;
+        };
+        self.command_button = None;
+        let width = (parent.available_width() * 0.49).clamp(148.0, 460.0);
+        egui::Panel::right("office-dock")
+            .default_size(376.0_f32.min(width))
+            .size_range(148.0..=width)
+            .resizable(true)
+            .frame(
+                egui::Frame::NONE
+                    .fill(parent.visuals().panel_fill)
+                    .inner_margin(12),
+            )
+            .show(parent, |ui| {
+                let close = ui
+                    .horizontal_wrapped(|ui| {
+                        ui.heading(&package.manifest.name);
+                        ui.button("Cerrar")
+                            .on_hover_text("Cerrar el panel de extensión")
+                            .clicked()
+                    })
+                    .inner;
+                if close {
+                    self.panels.close();
+                    return;
+                }
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .id_salt(("office-tool", &package.manifest.id))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        body(ui);
+                        self.panels.shortcuts(ui, &package.manifest.id, data);
+                    });
+            });
     }
 
     fn retain_results(&mut self) {

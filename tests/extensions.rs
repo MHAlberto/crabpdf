@@ -48,6 +48,61 @@ fn package(folder: &Path, manifest: &Manifest) {
     fs::write(folder.join("tool"), b"test package").unwrap();
 }
 #[test]
+fn office_packages_install_and_activate_independently() {
+    use crabpdf_extension_api::HostPanel;
+
+    let directory = root("office");
+    let repository = Repository::new(&directory.join("data"));
+    for (folder, source, panel) in [
+        (
+            "organizer",
+            include_str!("../extensions/pdf-organizer/extension.toml"),
+            HostPanel::PdfOrganizer,
+        ),
+        (
+            "editor",
+            include_str!("../extensions/pdf-editor/extension.toml"),
+            HostPanel::PdfEditor,
+        ),
+    ] {
+        let package = directory.join(folder);
+        fs::create_dir(&package).unwrap();
+        fs::write(
+            package.join("extension.toml"),
+            source.replace("@TARGET@", &target()),
+        )
+        .unwrap();
+        let manifest = repository.inspect(&package).unwrap();
+        assert_eq!(manifest.panel, Some(panel));
+        assert!(manifest.executable.is_empty());
+        repository.install(&package).unwrap();
+    }
+    let installed = repository.list().unwrap();
+    assert_eq!(installed.len(), 2);
+    assert!(installed.iter().all(|package| !package.enabled));
+    for package in &installed {
+        repository.enable(package, true).unwrap();
+    }
+    assert!(
+        repository
+            .list()
+            .unwrap()
+            .iter()
+            .all(|package| package.enabled)
+    );
+    repository.enable(&installed[0], false).unwrap();
+    assert_eq!(
+        repository
+            .list()
+            .unwrap()
+            .iter()
+            .filter(|package| package.enabled)
+            .count(),
+        1
+    );
+}
+
+#[test]
 fn versions_activate_independently_and_rejected_updates_preserve_the_previous_package() {
     let directory = root("versions");
     let repository = Repository::new(&directory.join("data"));

@@ -3,6 +3,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Response, Sense, Stroke, StrokeKin
 #[derive(Clone, Copy)]
 pub enum Icon {
     Open,
+    Reload,
     Previous,
     Next,
     Minus,
@@ -118,6 +119,19 @@ pub fn paint(ui: &Ui, icon: Icon, rect: Rect, color: Color32) {
                 ],
                 stroke,
             ));
+        }
+        Icon::Reload => {
+            p.add(egui::Shape::line(
+                (0..=18)
+                    .map(|step| {
+                        let angle = (step as f32 * 16.0 + 12.0).to_radians();
+                        point(0.5 + angle.cos() * 0.36, 0.5 + angle.sin() * 0.36)
+                    })
+                    .collect(),
+                stroke,
+            ));
+            line((0.68, 0.16), (0.68, 0.37));
+            line((0.68, 0.37), (0.89, 0.37));
         }
         Icon::Document => {
             p.add(egui::Shape::closed_line(

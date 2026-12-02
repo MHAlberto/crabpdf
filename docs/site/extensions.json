@@ -256,5 +256,27 @@
         }
       ]
     }
+  ],
+  "office": [
+    {
+      "code": "100007",
+      "id": "org.crabpdf.pdf-organizer",
+      "name": "Organizar PDF",
+      "description": "Extrae, quita y reordena páginas. Divide un PDF por rangos o combina varios documentos.",
+      "version": "0.1.0",
+      "api_version": 1,
+      "host_version": ">=0.8.7, <0.9.0",
+      "local_only": true
+    },
+    {
+      "code": "100008",
+      "id": "org.crabpdf.pdf-editor",
+      "name": "Editar y firmar PDF",
+      "description": "Añade texto, imágenes, numeración, marcas de agua o una firma visual a una copia.",
+      "version": "0.1.0",
+      "api_version": 1,
+      "host_version": ">=0.8.7, <0.9.0",
+      "local_only": true
+    }
   ]
 }

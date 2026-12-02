@@ -203,14 +203,28 @@ impl ProfileSession {
         path: Option<PathBuf>,
         repaint: Arc<dyn Fn() + Send + Sync>,
     ) -> (Self, Preferences, Option<String>) {
+        Self::open_for_window(path, repaint, true)
+    }
+
+    pub fn open_for_window(
+        path: Option<PathBuf>,
+        repaint: Arc<dyn Fn() + Send + Sync>,
+        owns_existing_session: bool,
+    ) -> (Self, Preferences, Option<String>) {
         let (preferences, mut warning) = match path.as_deref().map(ProfileStore::load) {
             Some(Ok(preferences)) => (preferences, None),
             Some(Err(error)) => (Preferences::default(), Some(error)),
             None => (Preferences::default(), None),
         };
+        let mut base = preferences.clone();
+        if !owns_existing_session {
+            // The independent window does not remove tabs that it never restored.
+            base.session.clear();
+            base.session_active_view = None;
+        }
         let mut session = Self {
             path,
-            base: preferences.clone(),
+            base,
             writer: None,
             repaint,
         };

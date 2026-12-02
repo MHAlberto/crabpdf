@@ -17,6 +17,27 @@ pub fn atomic_write(
     path: &Path,
     writer: impl FnOnce(&mut File) -> io::Result<()>,
 ) -> io::Result<()> {
+    atomic_write_with(path, writer, false, |temporary, output| {
+        fs::rename(temporary, output)
+    })
+}
+
+/// Publish a complete new file, failing if the destination already exists.
+pub(crate) fn atomic_write_new(
+    path: &Path,
+    writer: impl FnOnce(&mut File) -> io::Result<()>,
+) -> io::Result<()> {
+    atomic_write_with(path, writer, true, |temporary, output| {
+        fs::hard_link(temporary, output)
+    })
+}
+
+fn atomic_write_with(
+    path: &Path,
+    writer: impl FnOnce(&mut File) -> io::Result<()>,
+    private: bool,
+    publish: impl FnOnce(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -25,6 +46,15 @@ pub fn atomic_write(
         io::Error::new(io::ErrorKind::InvalidInput, "Falta el nombre de archivo.")
     })?;
     let mut temporary = None;
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    if private {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+    }
     for _ in 0..100 {
         let mut candidate = name.to_os_string();
         candidate.push(format!(
@@ -33,11 +63,7 @@ pub fn atomic_write(
             SERIAL.fetch_add(1, Ordering::Relaxed)
         ));
         let candidate = parent.join(candidate);
-        match OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&candidate)
-        {
+        match options.open(&candidate) {
             Ok(file) => {
                 temporary = Some((Temporary(candidate), file));
                 break;
@@ -51,13 +77,29 @@ pub fn atomic_write(
     writer(&mut file)?;
     file.sync_all()?;
     drop(file);
-    fs::rename(&temporary.0, path)
+    publish(&temporary.0, path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Write;
+    #[test]
+    fn new_copy_does_not_replace_an_existing_file() {
+        let folder = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .join("artifacts")
+            .join(format!("atomic-new-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("copy.pdf");
+        fs::write(&path, "original").unwrap();
+        assert!(atomic_write_new(&path, |file| file.write_all(b"copy")).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"original");
+        fs::remove_file(&path).unwrap();
+        atomic_write_new(&path, |file| file.write_all(b"copy")).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"copy");
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+    }
+
     #[test]
     fn failed_write_preserves_existing_file() {
         let folder = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))

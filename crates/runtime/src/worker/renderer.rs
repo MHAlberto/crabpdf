@@ -237,6 +237,42 @@ pub(super) fn run(
                     break;
                 }
             }
+            Command::OrganizePdf(id, request, reply) => {
+                let result = if let Some(engine) = documents.get_mut(&id) {
+                    let before = engine.annotation_state().revision;
+                    let result = engine.organize_pdf(request);
+                    let after = engine.annotation_state();
+                    if before != after.revision {
+                        rasters.retain(|key| key.document_id != id);
+                        if !send(WorkerEvent::Changed(id, after)) {
+                            break;
+                        }
+                    }
+                    result
+                } else {
+                    Err(super::worker_error())
+                };
+                let _ = reply.send(result);
+                render_repaint();
+            }
+            Command::EditPdf(id, request, reply) => {
+                let result = if let Some(engine) = documents.get_mut(&id) {
+                    let before = engine.annotation_state().revision;
+                    let result = engine.edit_pdf(request);
+                    let after = engine.annotation_state();
+                    if before != after.revision {
+                        rasters.retain(|key| key.document_id != id);
+                        if !send(WorkerEvent::Changed(id, after)) {
+                            break;
+                        }
+                    }
+                    result
+                } else {
+                    Err(super::worker_error())
+                };
+                let _ = reply.send(result);
+                render_repaint();
+            }
             Command::Mark(id, mark) => {
                 let Some(engine) = documents.get_mut(&id) else {
                     continue;

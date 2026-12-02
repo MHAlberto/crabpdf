@@ -9,10 +9,10 @@ publish = false
 [dependencies]
 crabpdf-core = { path = "../core" }
 crabpdf-application = { path = "../application" }
-pdfium-render = { version = "=0.9.4", default-features = false, features = ["pdfium_7881", "thread_safe"] }
+pdfium-render = { version = "=0.9.4", default-features = false, features = ["pdfium_7881", "thread_safe", "image_025"] }
 serde = { version = "1.0", features = ["derive"] }
 toml = "1.1.8"
-image = { version = "0.25", default-features = false, features = ["png", "bmp", "ico", "tga"] }
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "ico", "tga", "jpeg"] }
 roxmltree = "=0.21.1"
 serde_json = "1.0"
 crc32fast = "=1.5.2"

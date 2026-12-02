@@ -275,12 +275,16 @@ impl ReaderApp {
                     let buttons = [
                         (Icon::Sidebar, Action::ToggleSidebar),
                         (Icon::Open, Action::Open),
+                        (Icon::Reload, Action::Reload),
                         (Icon::Previous, Action::Previous),
                     ];
                     for (icon, action) in buttons {
-                        if icons::button(ui, icon, action.label(), self.enabled(action), false)
-                            .clicked()
-                        {
+                        let label = if action == Action::Reload {
+                            "Recargar documento · Ctrl/⌘ + R"
+                        } else {
+                            action.label()
+                        };
+                        if icons::button(ui, icon, label, self.enabled(action), false).clicked() {
                             self.execute(action, ui.ctx());
                         }
                     }

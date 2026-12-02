@@ -24,20 +24,32 @@ async function digest(filename) {
 }
 
 function card(entry) {
-  const { code, name, description, version, assets, host_version } = entry;
-  const targets = assets.map(({ target }) => platforms.get(target)).join(", ");
+  const { code, name, description, version, assets, host_version, local_only } = entry;
+  const targets = local_only ? "Instalación local" : assets.map(({ target }) => platforms.get(target)).join(", ");
+  const codeControl = local_only
+    ? `<code aria-label="Código reservado ${code}">${code}</code>`
+    : `<code id="code-${code}" aria-label="Código de extensión ${code}">${code}</code>
+      <button type="button" class="button secondary" hidden data-copy="code-${code}" data-copied="Código copiado." aria-describedby="copy-${code}" aria-label="Copiar código ${code}">Copiar código</button>
+      <p id="copy-${code}" class="copy-status" role="status"></p>`;
   return `<article class="extension-entry">
     <div>
-      <h2>${escape(name)}</h2>
+      <h3>${escape(name)}</h3>
       <p>${escape(description)}</p>
       <p class="extension-meta">${escape(targets)}<br>Paquete ${escape(version)} para CrabPDF ${escape(host_version)}</p>
     </div>
     <div class="extension-code">
-      <code id="code-${code}" aria-label="Código de extensión ${code}">${code}</code>
-      <button type="button" class="button secondary" hidden data-copy="code-${code}" data-copied="Código copiado." aria-describedby="copy-${code}" aria-label="Copiar código ${code}">Copiar código</button>
-      <p id="copy-${code}" class="copy-status" role="status"></p>
+      ${codeControl}
     </div>
   </article>`;
+}
+
+function group(id, title, cards, note = "") {
+  if (cards.length === 0) return "";
+  return `<section class="extension-group" aria-labelledby="${id}">
+    <h2 id="${id}">${title}</h2>
+    ${note}
+    ${cards.map(card).join("\n")}
+  </section>`;
 }
 
 const bundledNames = new Map([
@@ -65,7 +77,9 @@ async function pruneArchives(output, files) {
 
 export async function buildExtensions(docs, repo, output) {
   const catalog = JSON.parse(await readFile(path.join(docs, "site/extensions.json"), "utf8"));
-  if (catalog.schema !== 1 || !Array.isArray(catalog.extensions) || catalog.extensions.length > 128) {
+  const office = catalog.office ?? [];
+  if (catalog.schema !== 1 || !Array.isArray(catalog.extensions) || !Array.isArray(office) ||
+    catalog.extensions.length + office.length > 128) {
     throw new Error("Invalid extension catalog schema.");
   }
   const files = ["extensions/catalog-v1.json"];
@@ -80,16 +94,23 @@ export async function buildExtensions(docs, repo, output) {
     if (error.code !== "ENOENT") throw error;
   });
   if (archiveInfo && !archiveInfo.isDirectory()) throw new Error("Invalid output directory for extension packages.");
-  for (const entry of catalog.extensions) {
+  for (const entry of [...catalog.extensions, ...office]) {
     if (!/^[1-9]\d{5}$/.test(entry.code) || codes.has(entry.code) ||
       !identifier.test(entry.id) || ids.has(entry.id) || !version.test(entry.version) ||
       entry.api_version !== 1 || typeof entry.host_version !== "string" ||
+      (entry.local_only !== undefined && entry.local_only !== true) ||
       typeof entry.name !== "string" || entry.name.trim().length === 0 || Buffer.byteLength(entry.name) > 120 ||
       typeof entry.description !== "string" || Buffer.byteLength(entry.description) > 2000) {
       throw new Error("Invalid or duplicate extension entry: " + entry.code);
     }
     codes.add(entry.code);
     ids.add(entry.id);
+    if (entry.local_only === true) {
+      if (!office.includes(entry) || (entry.assets?.length ?? 0) > 0 || (entry.example_targets?.length ?? 0) > 0) {
+        throw new Error("Invalid local-only office package: " + entry.code);
+      }
+      continue;
+    }
     const done = new Set();
     const assets = [];
     for (const asset of entry.assets ?? []) {
@@ -128,10 +149,16 @@ export async function buildExtensions(docs, repo, output) {
     entry.assets = assets;
     delete entry.example_targets;
   }
-  catalog.extensions = catalog.extensions.filter((entry) => entry.assets.length > 0);
-  const json = JSON.stringify(catalog, null, 2) + "\n";
+  const distributed = (entry) => !entry.local_only && entry.assets.length > 0;
+  const published = [...catalog.extensions, ...office].filter(distributed);
+  const json = JSON.stringify({ schema: catalog.schema, extensions: published }, null, 2) + "\n";
   if (Buffer.byteLength(json) > 256 * 1024) throw new Error("Extension catalog exceeds 256 KiB.");
   await writeFile(path.join(output, files[0]), json);
   await pruneArchives(output, files);
-  return { files, cards: catalog.extensions.map(card).join("\n") || "<p>El catálogo todavía no tiene paquetes.</p>" };
+  const localNote = office.some((entry) => entry.local_only)
+    ? '<p class="extension-group-note">Los paquetes de instalación local se preparan desde el repositorio. <a class="plain-link" href="../documentacion/extensiones.md">Ver instrucciones</a>.</p>'
+    : "";
+  const cards = group("office-tools", "Herramientas de oficina", office.filter((entry) => entry.local_only || distributed(entry)), localNote)
+    + group("reader-tools", "Lectura y productividad", catalog.extensions.filter(distributed));
+  return { files, cards: cards || "<p>El catálogo todavía no tiene paquetes.</p>" };
 }

@@ -1,4 +1,8 @@
-use crabpdf::config::{Favorite, Preferences, ProfileSession, ProfileStore};
+use crabpdf::{
+    config::{Favorite, Preferences, ProfileSession, ProfileStore, StoredDocument},
+    document::{PageColors, Zoom},
+    layout::LayoutMode,
+};
 use std::{path::PathBuf, sync::Arc};
 
 fn directory(name: &str) -> PathBuf {
@@ -62,4 +66,46 @@ fn asynchronous_storage_reports_failed_writes_without_replacing_an_unrelated_fil
     session.request(Preferences::default()).unwrap();
     assert!(session.finish().is_err());
     assert_eq!(std::fs::read(blocker).unwrap(), b"keep this original file");
+}
+
+#[test]
+fn independent_window_saves_the_moved_view_without_erasing_other_origin_tabs() {
+    let path = directory("profile-tab-move").join("preferences.toml");
+    let view = |id: &str, file: &str| StoredDocument {
+        view_id: Some(id.into()),
+        path: file.into(),
+        page: 4,
+        zoom: Zoom::FitWidth,
+        layout: LayoutMode::Single,
+        continuous: true,
+        rotation: 0,
+        colors: PageColors::Original,
+        manga: false,
+        position: None,
+    };
+    let moved = view("before-move", "move.pdf");
+    let stay = view("origin", "stay.pdf");
+    let destination = view("destination", "move.pdf");
+    let original = Preferences {
+        session: vec![moved, stay.clone()],
+        ..Preferences::default()
+    };
+    ProfileStore::save(&original, &path).unwrap();
+    let (mut origin, mut source, warning) =
+        ProfileSession::open(Some(path.clone()), Arc::new(|| {}));
+    assert!(warning.is_none());
+    let (mut child, mut target, warning) =
+        ProfileSession::open_for_window(Some(path.clone()), Arc::new(|| {}), false);
+    assert!(warning.is_none());
+    target.session = vec![destination.clone()];
+    child.request(target).unwrap();
+    child.finish().unwrap();
+    assert!(ProfileStore::load(&path).unwrap().session.contains(&stay));
+    source.session = vec![stay.clone()];
+    origin.request(source).unwrap();
+    origin.finish().unwrap();
+    assert_eq!(
+        ProfileStore::load(&path).unwrap().session,
+        [stay, destination]
+    );
 }

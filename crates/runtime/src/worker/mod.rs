@@ -1,4 +1,5 @@
 use crate::document::{DocumentId, ErrorKind, ReaderError, RenderKey, SearchRequest, TextMarkup};
+use crate::pdfium::{editing::EditPdfRequest, organize::OrganizeRequest};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -209,6 +210,26 @@ impl PdfWorker {
     pub fn save(&self, id: DocumentId, path: PathBuf) -> Result<(), ReaderError> {
         self.enqueue(Command::Save(id, path))
     }
+    pub fn organize_pdf(
+        &self,
+        id: DocumentId,
+        request: OrganizeRequest,
+    ) -> Result<mpsc::Receiver<Result<Vec<PathBuf>, ReaderError>>, ReaderError> {
+        let (reply, result) = mpsc::channel();
+        self.enqueue(Command::OrganizePdf(id, request, reply))?;
+        Ok(result)
+    }
+
+    pub fn edit_pdf(
+        &self,
+        id: DocumentId,
+        request: EditPdfRequest,
+    ) -> Result<mpsc::Receiver<Result<PathBuf, ReaderError>>, ReaderError> {
+        let (reply, result) = mpsc::channel();
+        self.enqueue(Command::EditPdf(id, request, reply))?;
+        Ok(result)
+    }
+
     pub fn mark(&self, id: DocumentId, mark: TextMarkup) -> Result<(), ReaderError> {
         self.enqueue(Command::Mark(id, mark))
     }

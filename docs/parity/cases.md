@@ -36,4 +36,4 @@ Los casos de impresión, editor completo de anotaciones, edición/formularios, f
 
 ## Documento y ventana — 0.3.6
 
-`document_chrome_smoke` comprueba favoritos separados entre dos libros, guardar/quitar, salto sin cambiar zoom, duplicación por arrastre de una pestaña inactiva y cancelación al volver o pulsar Escape. `Test-WindowGeometry.ps1` compara el área cliente con el monitor desde ventana normal y maximizada, con barra propia y nativa. [Evidencia y límites](../history/IMPLEMENTATION_PROGRESS_0_3_6.md). El panel de favoritos por libro responde a la preferencia explícita del usuario; no certifica paridad de toda la gestión de favoritos de la referencia.
+`document_chrome_smoke` comprueba favoritos separados entre dos libros, guardar/quitar, salto sin cambiar zoom y cancelación del arrastre al volver o pulsar Escape. Desde 0.8.7, el ensayo del arrastre de una pestaña inactiva exige el cierre de la pestaña original y la conservación de la vista en la ventana de destino. `Test-WindowGeometry.ps1` compara el área cliente con el monitor desde ventana normal y maximizada, con barra propia y nativa. [Evidencia histórica](../history/IMPLEMENTATION_PROGRESS_0_3_6.md).

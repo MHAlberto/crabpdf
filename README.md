@@ -48,6 +48,8 @@ Abre **Extensiones → Gestor de extensiones → Catálogo**, escribe el código
 
 [Catálogo y compatibilidad](https://mhalberto.github.io/crabpdf/extensions/) · [Crear una extensión en Rust](docs/EXTENSIONS.md)
 
+La candidata 0.8.7 incorpora **Organizar PDF** y **Editar y firmar PDF** como extensiones opcionales. [Herramientas de oficina](docs/EXTENSIONS.md#herramientas-de-oficina)
+
 ## Contribuidores
 
 - [M.H. Alberto (@MHAlberto)](https://github.com/MHAlberto), responsable del proyecto y colaborador en el diseño y la definición de funcionalidades.

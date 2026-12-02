@@ -316,7 +316,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args
         .first()
-        .is_some_and(|arg| arg == "--config" || arg == "--page")
+        .is_some_and(|arg| arg == "--new-window" || arg == "--config" || arg == "--page")
     {
         return detached_window(args);
     }

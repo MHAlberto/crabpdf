@@ -1,4 +1,4 @@
-
+﻿
 [CmdletBinding()]
 param(
     [string]$Target = '',
@@ -34,7 +34,7 @@ api_version = 1
 id = "org.crabpdf.selection-info"
 name = "Información de la selección"
 version = "0.1.4"
-host_version = ">=0.5.0, <0.9.0"
+host_version = ">=0.5.0, <0.10.0"
 target = "$Target"
 executable = "$exe"
 description = "Ejemplo Rust que informa la imagen y el texto recibidos."

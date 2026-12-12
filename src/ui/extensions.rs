@@ -730,10 +730,18 @@ impl ReaderApp {
                     .map(|document| (document.id, document.page))
             })
             .flatten();
+        let statistics_visible = self.extensions.dock_visible()
+            && self.extensions.inventory.packages.iter().any(|package| {
+                package.enabled
+                    && package.manifest.panel == Some(HostPanel::ReadingStatistics)
+                    && self.extensions.panels.active.as_deref()
+                        == Some(package.manifest.id.as_str())
+            });
         if self.extensions.statistics.sample(
             ctx,
             current,
             ctx.input(|input| input.focused),
+            statistics_visible,
             if statistics_enabled {
                 focus_sessions
             } else {

@@ -208,10 +208,16 @@ impl PageLayout {
     }
 
     pub fn top_of(&self, page: usize) -> Option<f32> {
-        self.placements
-            .iter()
-            .find(|p| p.page == page)
-            .map(|p| p.top)
+        self.placement(page).map(|p| p.top)
+    }
+
+    pub fn placement(&self, page: usize) -> Option<&Placement> {
+        if let Some(placement) = self.placements.get(page)
+            && placement.page == page
+        {
+            return Some(placement);
+        }
+        self.placements.iter().find(|p| p.page == page)
     }
 }
 

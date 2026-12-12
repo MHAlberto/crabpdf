@@ -280,7 +280,7 @@ pub fn install(update: &Update) -> Result<Installed, String> {
             }
             Ok(Installed::DebianPackage)
         }
-        _ => unreachable!("only installed packages can be upgraded in place"),
+        _ => Err("Este tipo de paquete no admite actualización directa.".into()),
     }
 }
 

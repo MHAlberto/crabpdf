@@ -55,7 +55,7 @@ impl PdfWorker {
         let render_data = paths.data.clone();
         let import_data = paths.data;
         let mailbox = Arc::new(Mailbox::default());
-        let (sender, events) = mpsc::sync_channel(2);
+        let (sender, events) = mpsc::sync_channel(16);
         let (imports, import_requests) = mpsc::sync_channel::<ImportRequest>(16);
         let repair_sender = imports.clone();
         let background = Arc::clone(&mailbox);
@@ -126,7 +126,7 @@ impl PdfWorker {
         path: PathBuf,
         password: Option<String>,
     ) -> Result<(), ReaderError> {
-        if matches!(crate::formats::Format::detect(&path), Ok(format) if format!=crate::formats::Format::Pdf)
+        if matches!(crate::formats::detect_format(&path), Ok(format) if format!=crate::formats::Format::Pdf)
         {
             let cancelled = Arc::new(AtomicBool::new(false));
             if !self.mailbox.submit_import(id, Arc::clone(&cancelled), || {

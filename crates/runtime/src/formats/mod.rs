@@ -67,6 +67,21 @@ fn read_bounded(path: &Path, max_bytes: usize) -> Result<Vec<u8>, ReaderError> {
     Ok(bytes)
 }
 
+fn copy_cancellable(source: &Path, destination: &Path) -> Result<(), ReaderError> {
+    let mut input = File::open(source).map_err(io_error)?;
+    let mut output = File::create(destination).map_err(io_error)?;
+    let mut buffer = vec![0u8; 1024 * 1024];
+    loop {
+        check_work()?;
+        let read = input.read(&mut buffer).map_err(io_error)?;
+        if read == 0 {
+            break;
+        }
+        output.write_all(&buffer[..read]).map_err(io_error)?;
+    }
+    Ok(())
+}
+
 fn auxiliary_size_error(max_bytes: usize) -> ReaderError {
     import_error(format!(
         "El archivo auxiliar excede el límite de {max_bytes} bytes."
@@ -89,6 +104,47 @@ impl Drop for Scratch {
     }
 }
 
+/// Detect document format using magic file headers first, falling back to extension
+/// for container or plain-text formats (ZIP/EPUB/CBZ/XPS/FB2/MOBI/TXT/HTML).
+pub fn detect_format(path: &Path) -> Result<Format, ReaderError> {
+    if let Ok(mut file) = File::open(path) {
+        let mut header = [0u8; 16];
+        if let Ok(read) = file.read(&mut header)
+            && let Some(sniffed) = sniff_header(&header[..read])
+        {
+            return Ok(sniffed);
+        }
+    }
+    Format::detect(path)
+}
+
+fn sniff_header(bytes: &[u8]) -> Option<Format> {
+    if bytes.starts_with(b"%PDF-") {
+        return Some(Format::Pdf);
+    }
+    if bytes.starts_with(b"AT&TFORM") {
+        return Some(Format::Djvu);
+    }
+    if bytes.starts_with(b"ITSF") {
+        return Some(Format::Chm);
+    }
+    if bytes.starts_with(b"Rar!\x1a\x07") || bytes.starts_with(b"7z\xbc\xaf\x27\x1c") {
+        return Some(Format::Comic);
+    }
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+        || bytes.starts_with(b"\xff\xd8\xff")
+        || bytes.starts_with(b"GIF87a")
+        || bytes.starts_with(b"GIF89a")
+        || bytes.starts_with(b"BM")
+        || bytes.starts_with(b"II*\x00")
+        || bytes.starts_with(b"MM\x00*")
+        || (bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP")
+    {
+        return Some(Format::Image);
+    }
+    None
+}
+
 pub fn prepare(source: &Path) -> Result<PathBuf, ReaderError> {
     prepare_in(source, &data_directory())
 }
@@ -96,7 +152,7 @@ pub fn prepare(source: &Path) -> Result<PathBuf, ReaderError> {
 pub fn prepare_in(source: &Path, data_directory: &Path) -> Result<PathBuf, ReaderError> {
     check_work()?;
     let source = plain_path(source.canonicalize().map_err(io_error)?);
-    let format = Format::detect(&source)?;
+    let format = detect_format(&source)?;
     if format == Format::Pdf {
         return Ok(source);
     }
@@ -152,7 +208,7 @@ pub fn prepare_in(source: &Path, data_directory: &Path) -> Result<PathBuf, Reade
         Format::Kindle => {
             // libmobi handles KF8 and Huffman/CDIC, which MuPDF's basic MOBI reader doesn't.
             let input = scratch.0.join("book.mobi");
-            fs::copy(&source, &input).map_err(io_error)?;
+            copy_cancellable(&source, &input)?;
             let resources = scratch.0.join("kindle");
             fs::create_dir(&resources).map_err(io_error)?;
             let args = vec![
@@ -167,7 +223,7 @@ pub fn prepare_in(source: &Path, data_directory: &Path) -> Result<PathBuf, Reade
             collect_files(&resources, &mut files)?;
             let pdf = files.iter().find(|path| extension(path) == "pdf");
             if let Some(pdf) = pdf {
-                fs::copy(pdf, &output).map_err(io_error)?;
+                copy_cancellable(pdf, &output)?;
             } else {
                 // -s reconstructs HTML/resources and preserves embedded images for every Kindle variant.
                 let opf = files.iter().find(|path| extension(path) == "opf").cloned();
@@ -525,5 +581,31 @@ mod tests {
             began.elapsed() < Duration::from_secs(5),
             "helper was not terminated promptly"
         );
+    }
+
+    #[test]
+    fn content_sniffing_detects_extensionless_and_misnamed_documents() {
+        let dir = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .join("artifacts")
+            .join(format!("sniff-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+
+        let pdf = dir.join("extensionless-book");
+        fs::write(&pdf, b"%PDF-1.7\n").unwrap();
+        assert_eq!(detect_format(&pdf).unwrap(), Format::Pdf);
+
+        let djvu = dir.join("scan.bin");
+        fs::write(&djvu, b"AT&TFORM\x00\x00\x00\x10DJVM").unwrap();
+        assert_eq!(detect_format(&djvu).unwrap(), Format::Djvu);
+
+        let png = dir.join("cover.dat");
+        fs::write(&png, b"\x89PNG\r\n\x1a\n00000000").unwrap();
+        assert_eq!(detect_format(&png).unwrap(), Format::Image);
+
+        let epub = dir.join("novel.epub");
+        fs::write(&epub, b"PK\x03\x04dummy").unwrap();
+        assert_eq!(detect_format(&epub).unwrap(), Format::Epub);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

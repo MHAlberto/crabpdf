@@ -6,6 +6,23 @@ pub(super) fn preview<V>(
     cache: &mut ByteCache<RenderKey, V>,
     target: RenderKey,
 ) -> Option<(u64, Arc<V>)> {
+    let preview_key = RenderKey {
+        bitmap_side_limit: target.bitmap_side_limit.min(768),
+        region: None,
+        ..target
+    };
+    if let Some(value) = cache.get(&preview_key) {
+        return Some((preview_key.revision, value));
+    }
+    let full_key = RenderKey {
+        region: None,
+        ..target
+    };
+    if full_key != preview_key
+        && let Some(value) = cache.get(&full_key)
+    {
+        return Some((full_key.revision, value));
+    }
     cache
         .best_match(|key| {
             (key.document_id == target.document_id

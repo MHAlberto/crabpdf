@@ -65,6 +65,8 @@ impl Command {
 #[derive(Default)]
 struct Pending {
     control: VecDeque<Command>,
+    content: VecDeque<Command>,
+    covers: VecDeque<Command>,
     renders: VecDeque<RenderKey>,
     prefetch: VecDeque<RenderKey>,
     speculative_since_search: u8,
@@ -95,27 +97,14 @@ impl Mailbox {
             if pending.stop {
                 return None;
             }
-            if let Some(index) = pending.control.iter().position(|command| {
-                !matches!(
-                    command,
-                    Command::Content(..)
-                        | Command::Capture(..)
-                        | Command::Outline(..)
-                        | Command::Cover(..)
-                )
-            }) {
-                return pending.control.remove(index);
+            if let Some(command) = pending.control.pop_front() {
+                return Some(command);
             }
             if let Some(key) = pending.renders.pop_front() {
                 return Some(Command::Render(key));
             }
-            if let Some(index) = pending.control.iter().position(|command| {
-                matches!(
-                    command,
-                    Command::Content(..) | Command::Capture(..) | Command::Outline(..)
-                )
-            }) {
-                return pending.control.remove(index);
+            if let Some(command) = pending.content.pop_front() {
+                return Some(command);
             }
             if pending.speculative_since_search >= 4
                 && let Some(search) = pending.next_search()
@@ -126,7 +115,7 @@ impl Mailbox {
                 pending.speculative_since_search = (pending.speculative_since_search + 1).min(4);
                 return Some(Command::Render(key));
             }
-            if let Some(command) = pending.control.pop_front() {
+            if let Some(command) = pending.covers.pop_front() {
                 return Some(command);
             }
             if let Some(search) = pending.next_search() {
@@ -163,6 +152,7 @@ impl Mailbox {
             cancelled.store(true, Ordering::Relaxed);
         }
         pending.control.retain(|c| c.document_id() != id);
+        pending.content.retain(|c| c.document_id() != id);
         pending.renders.retain(|k| k.document_id != id);
         pending.prefetch.retain(|k| k.document_id != id);
         pending
@@ -225,7 +215,7 @@ impl Mailbox {
                 .retain(|c| !matches!(c,Command::Open(old,..)if old==id)),
             Command::Content(id, page) => {
                 if pending
-                    .control
+                    .content
                     .iter()
                     .any(|c| matches!(c,Command::Content(doc,p)if doc==id&&p==page))
                 {
@@ -242,7 +232,7 @@ impl Mailbox {
                 });
             }
             Command::Cover(path, _, _)
-                if pending.control.iter().any(
+                if pending.covers.iter().any(
                     |command| matches!(command, Command::Cover(queued, _, _) if queued == path),
                 ) =>
             {
@@ -250,7 +240,13 @@ impl Mailbox {
             }
             _ => {}
         }
-        pending.control.push_back(command);
+        match command {
+            Command::Content(..) | Command::Capture(..) | Command::Outline(..) => {
+                pending.content.push_back(command);
+            }
+            Command::Cover(..) => pending.covers.push_back(command),
+            _ => pending.control.push_back(command),
+        }
         self.wake.notify_one();
         Ok(())
     }
@@ -295,7 +291,7 @@ impl Mailbox {
         if let Ok(mut pending) = self.pending.lock()
             && !pending.stop
         {
-            pending.control.push_back(command);
+            pending.covers.push_back(command);
             self.wake.notify_one();
         }
     }

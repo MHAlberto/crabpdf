@@ -61,8 +61,37 @@ def copy_published_libtiff(destination, expected_hash):
     return url
 
 
-def enqueue(source, name=None):
+MACH_O_MAGICS = (
+    b"\xcf\xfa\xed\xfe",
+    b"\xfe\xed\xfa\xcf",
+    b"\xce\xfa\xed\xfe",
+    b"\xfe\xed\xfa\xce",
+    b"\xca\xfe\xba\xbe",
+    b"\xbe\xba\xfe\xca",
+)
+
+
+def is_mach_o(path):
+    with path.open("rb") as stream:
+        return stream.read(4) in MACH_O_MAGICS
+
+
+def resolve_mach_o(source):
     source = Path(source).resolve(strict=True)
+    if is_mach_o(source):
+        return source
+    text = source.read_text(encoding="utf-8", errors="ignore")
+    for match in re.finditer(r'["\']?(/[^\s"\']+)["\']?', text):
+        candidate = Path(match.group(1))
+        if candidate.is_file():
+            resolved = candidate.resolve(strict=True)
+            if is_mach_o(resolved):
+                return resolved
+    raise RuntimeError(f"Expected a Mach-O executable or library: {source}")
+
+
+def enqueue(source, name=None):
+    source = resolve_mach_o(source)
     name = name or source.name
     if name in copied:
         if copied[name] != source:

@@ -201,11 +201,7 @@ impl ReaderApp {
                         });
                     let previous_position =
                         tab.view.view_layout.as_ref().and_then(|(_, layout)| {
-                            layout
-                                .placements
-                                .iter()
-                                .find(|p| p.page == current)
-                                .map(|p| (p.left, p.top))
+                            layout.placement(current).map(|p| (p.left, p.top))
                         });
                     let fallback = tab
                         .reader
@@ -223,8 +219,7 @@ impl ReaderApp {
                     }
                     if !tab.reader.state.scroll_to_page
                         && let Some((old_left, old_top)) = previous_position
-                        && let Some(placement) =
-                            layout.placements.iter().find(|p| p.page == current)
+                        && let Some(placement) = layout.placement(current)
                     {
                         let delta = egui::vec2(placement.left - old_left, placement.top - old_top);
                         tab.view.scroll = (tab.view.scroll + delta).max(Vec2::ZERO);
@@ -274,9 +269,7 @@ impl ReaderApp {
                 }
                 if tab.reader.state.scroll_to_page && !waiting {
                     let target = layout
-                        .placements
-                        .iter()
-                        .find(|p| p.page == current)
+                        .placement(current)
                         .map_or(Vec2::ZERO, |p| {
                             egui::vec2(
                                 (p.left - spec.gutter()).max(0.0),
@@ -314,7 +307,7 @@ impl ReaderApp {
                         .page_sizes
                         .get(page)
                         .is_some_and(Option::is_some)
-                    && let Some(placement) = layout.placements.iter().find(|p| p.page == page)
+                    && let Some(placement) = layout.placement(page)
                 {
                     tab.view.reveal = None;
                     tab.view.scroll_motion = None;
@@ -455,8 +448,6 @@ impl ReaderApp {
                             if preview_revision != Some(key.revision) {
                                 // Refresh the visible overview before expensive sharp tiles.
                                 self.need_page(preview_key);
-                            } else {
-                                self.prefetch_page(preview_key);
                             }
                             if let Some((_, preview)) = preview {
                                 ui.painter().image(
@@ -579,9 +570,21 @@ impl ReaderApp {
                                         normalized_point(rect, start, spec.rotation),
                                     )));
                             }
+                            let mut context_uri = None;
                             if !extension_interaction
                                 && let Some(content) = self.need_content(id, placement.page)
                             {
+                                if let Some(pos) = ui.input(|i| i.pointer.hover_pos())
+                                    && rect.contains(pos)
+                                {
+                                    let (x, y) = normalized_point(rect, pos, spec.rotation);
+                                    if let Some(link) =
+                                        content.links.iter().find(|link| link.bounds.contains(x, y))
+                                        && let LinkTarget::Uri(uri) = &link.target
+                                    {
+                                        context_uri = Some(uri.clone());
+                                    }
+                                }
                                 self.page_interaction(
                                     ui,
                                     &response,
@@ -592,6 +595,15 @@ impl ReaderApp {
                                 );
                             }
                             response.context_menu(|ui| {
+                                if let Some(uri) = &context_uri {
+                                    if ui.button("Copiar enlace").clicked() {
+                                        ui.ctx().copy_text(uri.clone());
+                                        self.notice =
+                                            Some("Enlace copiado al portapapeles.".into());
+                                        ui.close();
+                                    }
+                                    ui.separator();
+                                }
                                 for action in
                                     [Action::Highlight, Action::Underline, Action::UndoMarkup]
                                 {

@@ -3,7 +3,8 @@ use super::*;
 use crabpdf_application::profile::ReadingTotals;
 use std::time::{Duration, Instant};
 
-const SAMPLE: Duration = Duration::from_secs(2);
+const SAMPLE_VISIBLE: Duration = Duration::from_secs(2);
+const SAMPLE_BACKGROUND: Duration = Duration::from_secs(15);
 const SAVE_INTERVAL: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -31,14 +32,26 @@ impl Statistics {
         ctx: &egui::Context,
         current: Option<(DocumentId, usize)>,
         focused: bool,
+        panel_visible: bool,
         focus_sessions: u64,
         totals: &mut ReadingTotals,
     ) -> bool {
         let now = Instant::now();
+        let interval = if panel_visible {
+            SAMPLE_VISIBLE
+        } else {
+            SAMPLE_BACKGROUND
+        };
         self.current = current;
-        self.record(now, current.filter(|_| focused), focus_sessions, totals);
+        self.record(
+            now,
+            current.filter(|_| focused),
+            interval,
+            focus_sessions,
+            totals,
+        );
         if current.is_some() && focused {
-            ctx.request_repaint_after(SAMPLE);
+            ctx.request_repaint_after(interval);
         }
         if let Some(due) = self.save_at {
             if due <= now {
@@ -54,6 +67,7 @@ impl Statistics {
         &mut self,
         now: Instant,
         active: Option<(DocumentId, usize)>,
+        interval: Duration,
         focus_sessions: u64,
         totals: &mut ReadingTotals,
     ) {
@@ -64,7 +78,7 @@ impl Statistics {
                 .filter(|(previous_id, _)| *previous_id == id)
                 .map_or(Duration::ZERO, |(_, since)| {
                     now.saturating_duration_since(since)
-                        .min(SAMPLE + Duration::from_secs(1))
+                        .min(interval + Duration::from_secs(1))
                 });
             let ms = elapsed.as_millis() as u64;
             let remainder = elapsed - Duration::from_millis(ms);
@@ -173,6 +187,7 @@ mod tests {
             stats.record(
                 now + Duration::from_secs(seconds),
                 active,
+                SAMPLE_VISIBLE,
                 focus,
                 &mut history,
             );

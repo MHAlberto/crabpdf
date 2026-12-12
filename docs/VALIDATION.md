@@ -2,6 +2,14 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
+## Entrega 0.8.7
+
+El 2 de diciembre de 2026 pasaron formato, Clippy y las 128 pruebas del workspace en Windows x64 con Rust 1.96.0. Con PDFium 7881 se comprobaron Organizar PDF, Editar y firmar PDF, anotaciones, recuperación de importaciones y Kindle, además de `document_chrome_smoke` para traslado de pestañas entre ventanas. Quedaron pendientes la verificación completa de la muestra DjVu y la impresión con impresora real. [Notas de 0.8.7](releases/v0.8.7.md) · [Procedencia](releases/v0.8.7-publication.json).
+
+## Entregas 0.8.5 y 0.8.6
+
+La 0.8.5 incorporó reutilización de instancia autenticada por perfil, reparación de registro en Windows y turnos acotados de búsqueda frente a precarga ([notas](releases/v0.8.5.md), [validación](releases/v0.8.5-validation.json)). La 0.8.6 añadió verificación SHA-256 en streaming de descargas, límite de 32 MiB en perfil y omisión de reescrituras sin cambios ([notas](releases/v0.8.6.md), [validación](releases/v0.8.6-validation.json), [procedencia](releases/v0.8.6-publication.json)).
+
 ## Entrega 0.8.2
 
 Windows x64 y x86 pasaron instalación, actualización desde 0.8.1, desinstalación y coexistencia. Ubuntu 24.04 verificó la instalación y purga del DEB y el registro por usuario del TAR. Linux y macOS abrieron PDF, EPUB, DjVu y CBZ en los entornos indicados.

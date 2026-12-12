@@ -2,7 +2,7 @@
 name = "crabpdf-extension-api"
 version = "0.5.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.96"
 license = "MIT"
 description = "Versioned Rust protocol and SDK for independently installed CrabPDF extensions"
 

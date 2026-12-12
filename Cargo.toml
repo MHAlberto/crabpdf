@@ -1,8 +1,8 @@
 [package]
 name = "crabpdf"
-version = "0.8.7"
+version = "0.8.8"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.96"
 description = "Un lector PDF de escritorio local, ligero y multiplataforma"
 license = "MIT"
 

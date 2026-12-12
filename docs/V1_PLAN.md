@@ -1,6 +1,6 @@
 # Rutas de implementación hasta CrabPDF 1.0
 
-Estado de referencia: **0.4.1**, publicada el 27 de octubre de 2026. La extracción de arquitectura R09 está completada; A00 y la aceptación cuantitativa de A07 siguen abiertas. Consulta [arquitectura](ARCHITECTURE.md), [evidencia de migración](architecture/PHASE_6.md) y [validación actual](VALIDATION.md).
+Estado de referencia: **0.8.7** (desarrollo activo hacia 1.0). La extracción de arquitectura R09 está completada; `docs/parity/behaviors.csv` inicia el inventario observable de R00; A00 y la aceptación cuantitativa de A07 siguen abiertas. Consulta [arquitectura](ARCHITECTURE.md), [notas de 0.8.7](releases/v0.8.7.md), [evidencia de migración](architecture/PHASE_6.md) y [validación actual](VALIDATION.md).
 
 Este plan mantiene los criterios de salida de R00–R30. El [backlog](V1_BACKLOG.csv) es la tabla de estado por ruta; una mejora parcial no equivale a completar esa ruta. La [auditoría inicial](history/AUDIT_V1.md) y los [informes históricos](history/README.md) conservan su contexto original.
 

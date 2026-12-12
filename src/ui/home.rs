@@ -3,6 +3,20 @@ use eframe::egui::{self, Color32, Rect, RichText, Sense};
 use std::path::Path;
 use std::sync::Arc;
 
+const HOME_GRID_GAP: f32 = 16.0;
+const HOME_CARD_MIN_WIDTH: f32 = 194.0;
+
+fn home_grid_layout(available_width: f32) -> (usize, f32) {
+    let available = available_width.max(HOME_CARD_MIN_WIDTH);
+    let columns = ((available + HOME_GRID_GAP) / (HOME_CARD_MIN_WIDTH + HOME_GRID_GAP))
+        .floor()
+        .max(1.0) as usize;
+    let card_width = ((available - HOME_GRID_GAP * (columns - 1) as f32) / columns as f32)
+        .floor()
+        .max(HOME_CARD_MIN_WIDTH);
+    (columns, card_width)
+}
+
 impl ReaderApp {
     pub(super) fn library_home(&mut self, ui: &mut egui::Ui) {
         let palette = theme::palette(self.preferences.theme);
@@ -36,16 +50,16 @@ impl ReaderApp {
                     ui.label(RichText::new("Ctrl / ⌘ + O").color(palette.muted));
                 });
             }
-            let columns = ((ui.available_width() + 16.0) / 210.0).floor().clamp(1.0, 6.0) as usize;
-            let card_width = ((ui.available_width() - 16.0 * (columns - 1) as f32) / columns as f32).min(238.0);
+            let (columns, card_width) = home_grid_layout(ui.available_width());
             for row in documents.chunks(columns) {
                 ui.horizontal_top(|ui| {
-                    ui.spacing_mut().item_spacing.x = 16.0;
+                    ui.spacing_mut().item_spacing.x = HOME_GRID_GAP;
                     for saved in row {
                         egui::Frame::new().fill(palette.surface).corner_radius(5).inner_margin(8).show(ui, |ui| {
                             ui.vertical(|ui| {
-                            ui.set_width(card_width - 16.0);
-                            let (rect, response) = ui.allocate_exact_size(egui::vec2(card_width - 16.0, 160.0), Sense::click());
+                            let inner_width = (card_width - 16.0).max(120.0);
+                            ui.set_width(inner_width);
+                            let (rect, response) = ui.allocate_exact_size(egui::vec2(inner_width, 160.0), Sense::click());
                             let visible = ui.is_rect_visible(rect);
                             let texture = if visible { self.need_cover(&saved.path) } else { None };
                             if let Some(texture) = texture {
@@ -76,7 +90,7 @@ impl ReaderApp {
                         });
                     }
                 });
-                ui.add_space(16.0);
+                ui.add_space(HOME_GRID_GAP);
             }
         });
         });
@@ -125,5 +139,27 @@ impl ReaderApp {
     }
     pub fn recent_count(&self) -> usize {
         self.preferences.recent.len()
+    }
+}
+
+#[cfg(test)]
+mod home_grid_tests {
+    use super::*;
+
+    #[test]
+    fn library_grid_scales_beyond_six_columns_and_fills_wide_viewports() {
+        for width in [400.0_f32, 1048.0, 1468.0, 1888.0, 2528.0] {
+            let (columns, card_width) = home_grid_layout(width);
+            let row_width = columns as f32 * card_width + (columns - 1) as f32 * HOME_GRID_GAP;
+            assert!(
+                row_width <= width + 0.01,
+                "row overflowed {width}: columns={columns}, card_width={card_width}, row_width={row_width}"
+            );
+            assert!(
+                width - row_width < columns as f32 + 1.0,
+                "row left unused space on {width}: columns={columns}, card_width={card_width}, row_width={row_width}"
+            );
+        }
+        assert!(home_grid_layout(1888.0).0 > 6);
     }
 }

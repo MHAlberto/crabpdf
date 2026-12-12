@@ -48,60 +48,72 @@ impl ReaderApp {
             .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 4.0))
             .movable(false)
             .show(ctx, |ui| {
-                ui.set_max_width((screen.width() - 16.0).min(800.0));
+                let max_width = (screen.width() - 16.0).max(200.0);
+                ui.set_max_width(max_width);
                 egui::Frame::popup(ui.style())
                     .inner_margin(egui::Margin::symmetric(8, 4))
                     .show(ui, |ui| {
                         ui.spacing_mut().button_padding = egui::vec2(8.0, 4.0);
-                        ui.horizontal_wrapped(|ui| {
-                            if icons::button(
-                                ui,
-                                icons::Icon::Previous,
-                                "Página anterior",
-                                self.enabled(Action::Previous),
-                                false,
+                        ui.spacing_mut().item_spacing = egui::vec2(4.0, 0.0);
+                        ui.spacing_mut().interact_size.y = 24.0;
+                        egui::ScrollArea::horizontal()
+                            .id_salt("fullscreen-reading-controls-scroll")
+                            .max_width((max_width - 16.0).max(160.0))
+                            .scroll_bar_visibility(
+                                egui::scroll_area::ScrollBarVisibility::AlwaysHidden,
                             )
-                            .clicked()
-                            {
-                                action = Some(Action::Previous);
-                            }
-                            if let Some(document) = &self.state().document
-                                && ui
-                                    .button(format!(
-                                        "{} / {}",
-                                        document.page + 1,
-                                        document.info.page_count
-                                    ))
+                            .auto_shrink([true, true])
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    if icons::button(
+                                        ui,
+                                        icons::Icon::Previous,
+                                        "Página anterior",
+                                        self.enabled(Action::Previous),
+                                        false,
+                                    )
                                     .clicked()
-                            {
-                                action = Some(Action::GoTo);
-                            }
-                            if icons::button(
-                                ui,
-                                icons::Icon::Next,
-                                "Página siguiente",
-                                self.enabled(Action::Next),
-                                false,
-                            )
-                            .clicked()
-                            {
-                                action = Some(Action::Next);
-                            }
-                            self.facing_button(ui);
-                            self.extensions.reader_controls(ui, false);
-                            for (label, choice) in [
-                                ("Ajustar ancho", Action::FitWidth),
-                                ("Buscar", Action::Find),
-                                ("Panel", Action::ToggleSidebar),
-                                ("Comandos", Action::Palette),
-                                ("Extensiones", Action::Extensions),
-                                ("Salir · F11", Action::Fullscreen),
-                            ] {
-                                if ui.button(label).clicked() {
-                                    action = Some(choice);
-                                }
-                            }
-                        });
+                                    {
+                                        action = Some(Action::Previous);
+                                    }
+                                    if let Some(document) = &self.state().document
+                                        && ui
+                                            .button(format!(
+                                                "{} / {}",
+                                                document.page + 1,
+                                                document.info.page_count
+                                            ))
+                                            .clicked()
+                                    {
+                                        action = Some(Action::GoTo);
+                                    }
+                                    if icons::button(
+                                        ui,
+                                        icons::Icon::Next,
+                                        "Página siguiente",
+                                        self.enabled(Action::Next),
+                                        false,
+                                    )
+                                    .clicked()
+                                    {
+                                        action = Some(Action::Next);
+                                    }
+                                    self.facing_button(ui);
+                                    self.extensions.reader_controls(ui, false);
+                                    for (label, choice) in [
+                                        ("Ajustar ancho", Action::FitWidth),
+                                        ("Buscar", Action::Find),
+                                        ("Panel", Action::ToggleSidebar),
+                                        ("Comandos", Action::Palette),
+                                        ("Extensiones", Action::Extensions),
+                                        ("Salir · F11", Action::Fullscreen),
+                                    ] {
+                                        if ui.button(label).clicked() {
+                                            action = Some(choice);
+                                        }
+                                    }
+                                });
+                            });
                     });
             });
         self.fullscreen_controls = Some(response.response.rect);
@@ -613,5 +625,41 @@ mod titlebar_tests {
         output.textures_delta.clear();
         assert!(output.viewport_output.values().flat_map(|viewport| &viewport.commands)
             .any(|command| matches!(command, egui::ViewportCommand::Title(title) if title == "CrabPDF")));
+    }
+
+    #[test]
+    fn fullscreen_controls_stay_on_a_single_horizontal_row() {
+        for width in [900.0_f32, 1280.0, 1920.0] {
+            let (ctx, mut app) = reader(1);
+            app.fullscreen = true;
+            for _ in 0..2 {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(width, 780.0),
+                        )),
+                        focused: true,
+                        events: vec![egui::Event::PointerMoved(egui::pos2(width * 0.5, 2.0))],
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        app.fullscreen_reading_controls(ctx.ctx());
+                    },
+                );
+                output.textures_delta.clear();
+            }
+            let rect = app
+                .fullscreen_controls
+                .expect("fullscreen controls should appear when hovering top edge");
+            assert!(
+                rect.height() < 46.0,
+                "Fullscreen controls wrapped into multiple rows at width {width}: {rect:?}"
+            );
+            assert!(
+                rect.width() <= width,
+                "Fullscreen controls overflowed viewport width {width}: {rect:?}"
+            );
+        }
     }
 }

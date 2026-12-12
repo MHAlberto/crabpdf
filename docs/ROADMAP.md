@@ -2,7 +2,7 @@
 
 Alcance actualizado por el usuario el **13 de octubre de 2026**.
 
-La publicación del lector que sirve de referencia es [**0.8.2**](releases/v0.8.2-publication.json). El desarrollo de 0.8.0 incorpora un cuaderno local, recuperación de marcas, colecciones y preparación de impresión. El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
+La publicación del lector que sirve de referencia es [**0.8.7**](releases/v0.8.7-publication.json). Entre 0.8.0 y 0.8.7 se incorporaron cuaderno local, recuperación de marcas, colecciones, diálogo de impresión, instancia única autenticada por perfil, verificación en streaming de descargas y herramientas de oficina opcionales. El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv), el [inventario inicial de comportamientos](parity/behaviors.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
 
 ## Extensiones adelantadas en 0.5.0
 
@@ -55,8 +55,8 @@ Los casos que requieran un equivalente específico del sistema permanecen abiert
 | Archivos y ventanas | Pestañas, duplicar/cerrar/reabrir, ventanas, recientes, sesión, recarga y drag/drop | Grupos, renombrar/eliminar, sesiones entre ventanas y pruebas de servicios nativos. |
 | Menús y comandos | Acciones compartidas, menús/contexto, paleta y atajos | Comandos restantes, argumentos/prefijos de paleta, personalización y foco exhaustivo. |
 | PDF protegido | Contraseña, reintentar/cancelar; permisos de copia del SDK | AES moderno/corpus adicional y permisos de otras operaciones. |
-| Impresión | Sin implementar | Diálogo nativo, rangos, selección, escala y opciones de referencia; impresión desde CLI. |
-| Modificar PDF | Resaltar/subrayar texto con colores, persistir, deshacer y exportar una copia PDF | Editar anotaciones existentes, otras anotaciones y herramientas de edición, rehacer, guardar original, formularios, firmas y herramientas PDF de referencia. |
+| Impresión | Cuadro de impresión (destino, rango, escala y total de páginas) y preparación en PDF temporal | Validación en impresora/cola real en Windows, Linux y macOS; impresión desde CLI y selección. |
+| Modificar PDF | Resaltar/subrayar texto con colores, persistir, deshacer, exportar copia PDF y extensiones opcionales de organizar/editar/firmar visualmente | Editar anotaciones existentes, otras anotaciones, rehacer, guardar original, formularios, firmas criptográficas y redacción real. |
 | Colores y preferencias | Tema claro/oscuro, inversión/grises, TOML y preferencias de lectura | Colores personalizados, idiomas y preferencias avanzadas. |
 | Formatos | PDF directo y formatos básicos mediante preparación local; libros, cómics, XPS, DjVu, CHM e imágenes | Reflujo, detalles de enlaces/CHM, formatos avanzados y comprobación por plataforma. Véase [alcance de 0.2](FORMATS_AND_ANNOTATIONS.md). |
 | Integraciones | CLI con múltiples rutas, página, zoom, modos, búsqueda y presentación | Parámetros restantes, SyncTeX, asociaciones e integración de vista previa/búsqueda. |
@@ -118,11 +118,11 @@ La validación local se automatiza con `scripts/Test-Local.ps1` y entornos Linux
 
 V1 requiere inventario exhaustivo, paridad funcional y visual verificada, diferencias de plataforma resueltas, pruebas de todos los formatos, evidencia de rendimiento y entrega instalable/portable validada. No basta que compile la UI. La revisión de dependencias y avisos debe corresponder a los paquetes concretos entregados.
 
-La última entrega pública documentada del lector es [**0.8.2**](releases/v0.8.2-publication.json). R09 se completó como extracción de arquitectura; la paridad funcional y la aceptación cuantitativa A00/A07 siguen abiertas. [Resultados y límites actuales](VALIDATION.md).
+La última entrega pública documentada del lector es [**0.8.7**](releases/v0.8.7-publication.json). R09 se completó como extracción de arquitectura; la paridad funcional y la aceptación cuantitativa A00/A07 siguen abiertas. [Resultados y límites actuales](VALIDATION.md).
 
 ## Integración nativa
 
-La 0.8.2 cubre el registro por usuario en Windows y el registro freedesktop en Linux. La reutilización de procesos sigue pendiente de un diseño que conserve los perfiles separados, las ventanas deliberadamente independientes y la recuperación después de cierres inesperados. [Criterios y evidencia de 0.8.2](releases/v0.8.2.md).
+La 0.8.2 cubre el registro por usuario en Windows y el registro freedesktop en Linux; la 0.8.5 incorpora la reutilización de ventana existente por ejecutable y perfil mediante IPC autenticado en loopback, además de la reparación de registro en Windows. [Criterios y evidencia de 0.8.5](releases/v0.8.5.md).
 
 ## Versión 2: extensiones opcionales en Rust y WebAssembly
 

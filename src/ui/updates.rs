@@ -113,7 +113,10 @@ impl UpdateDialog {
                         UnavailableReason::InvalidPackage => "tiene un paquete que no se pudo verificar.",
                     };
                     ui.label(format!("CrabPDF {} {message}", issue.version));
-                    ui.hyperlink_to("Ver publicación", format!("{}/tag/v{}", updates::RELEASES, issue.version));
+                    let url = format!("{}/tag/v{}", updates::RELEASES, issue.version);
+                    if ui.link("Ver publicación").on_hover_text(&url).clicked() {
+                        let _ = crate::desktop::shell::open_external_url(&url);
+                    }
                 }
                 ui.add_space(6.0);
                 match &self.status {
@@ -131,7 +134,14 @@ impl UpdateDialog {
                     }
                     Status::Available(update) => {
                         ui.label(format!("CrabPDF {} está disponible.", update.version));
-                        ui.hyperlink_to("Ver notas de la versión", update.notes_url());
+                        let notes_url = update.notes_url();
+                        if ui
+                            .link("Ver notas de la versión")
+                            .on_hover_text(&notes_url)
+                            .clicked()
+                        {
+                            let _ = crate::desktop::shell::open_external_url(&notes_url);
+                        }
                         if update.package.can_install() {
                             ui.label(match update.package {
                                 Package::Debian => "La instalación conserva tus datos y pide autorización de administrador.",
@@ -140,7 +150,14 @@ impl UpdateDialog {
                             install = ui.button("Descargar e instalar").clicked();
                         } else {
                             ui.label("Extrae la nueva versión en una carpeta aparte y ábrela desde allí.");
-                            ui.hyperlink_to("Descargar paquete portable", update.download_url());
+                            let download_url = update.download_url();
+                            if ui
+                                .link("Descargar paquete portable")
+                                .on_hover_text(&download_url)
+                                .clicked()
+                            {
+                                let _ = crate::desktop::shell::open_external_url(&download_url);
+                            }
                         }
                     }
                     Status::Installed => {
@@ -152,11 +169,23 @@ impl UpdateDialog {
                     Status::Error(error) => {
                         ui.label(error);
                         retry = ui.button("Volver a buscar").clicked();
-                        ui.hyperlink_to("Abrir descargas de GitHub", updates::RELEASES);
+                        if ui
+                            .link("Abrir descargas de GitHub")
+                            .on_hover_text(updates::RELEASES)
+                            .clicked()
+                        {
+                            let _ = crate::desktop::shell::open_external_url(updates::RELEASES);
+                        }
                     }
                     Status::Unsupported => {
                         ui.label("Consulta los paquetes disponibles para tu plataforma.");
-                        ui.hyperlink_to("Abrir descargas de GitHub", updates::RELEASES);
+                        if ui
+                            .link("Abrir descargas de GitHub")
+                            .on_hover_text(updates::RELEASES)
+                            .clicked()
+                        {
+                            let _ = crate::desktop::shell::open_external_url(updates::RELEASES);
+                        }
                     }
                     Status::Idle | Status::Checked(_) | Status::ClosingForInstaller => {}
                 }

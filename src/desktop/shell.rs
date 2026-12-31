@@ -161,6 +161,81 @@ pub fn reveal(path: &Path) -> Result<(), crabpdf_core::document::ReaderError> {
     Ok(())
 }
 
+/// Normalize and validate an external document URI before handing it to the OS.
+/// Allows only `https://`, `http://`, `mailto:`, and bare `www.` links (upgraded to `https://`).
+pub(crate) fn normalize_external_url(
+    raw: &str,
+) -> Result<String, crabpdf_core::document::ReaderError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 4096
+        || trimmed.chars().any(|c| c.is_control() || c == '"')
+    {
+        return Err(crabpdf_core::document::ReaderError::new(
+            crabpdf_core::document::ErrorKind::File,
+            "El enlace tiene un formato no válido.",
+        ));
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    let normalized = if lower.starts_with("https://")
+        || lower.starts_with("http://")
+        || lower.starts_with("mailto:")
+    {
+        trimmed.to_owned()
+    } else if lower.starts_with("www.") {
+        format!("https://{trimmed}")
+    } else {
+        return Err(crabpdf_core::document::ReaderError::new(
+            crabpdf_core::document::ErrorKind::File,
+            "Este enlace utiliza un protocolo que el lector todavía no abre.",
+        ));
+    };
+    Ok(normalized.replace(' ', "%20"))
+}
+
+/// Open an external HTTP(S) or mailto link in the user's default system application
+/// without invoking a shell interpreter.
+pub fn open_external_url(raw: &str) -> Result<(), crabpdf_core::document::ReaderError> {
+    let url = normalize_external_url(raw)?;
+    let mut command = {
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let mut c = std::process::Command::new("rundll32.exe");
+            c.arg("url.dll,FileProtocolHandler")
+                .arg(&url)
+                .creation_flags(CREATE_NO_WINDOW);
+            c
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let mut c = std::process::Command::new("open");
+            c.arg(&url);
+            c
+        }
+        #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+        {
+            let mut c = std::process::Command::new("xdg-open");
+            c.arg(&url);
+            c
+        }
+    };
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| {
+            crabpdf_core::document::ReaderError::new(
+                crabpdf_core::document::ErrorKind::File,
+                "No se pudo abrir el enlace en el navegador del sistema.",
+            )
+            .with_details(error.to_string())
+        })?;
+    Ok(())
+}
+
 fn platform_error(error: std::io::Error) -> crabpdf_core::document::ReaderError {
     crabpdf_core::document::ReaderError::new(
         crabpdf_core::document::ErrorKind::File,
@@ -249,5 +324,47 @@ mod window_tests {
             assert!(cli::parse(["--position", value].map(Into::into)).is_err());
         }
         assert!(cli::parse(["--colors", "purple"].map(Into::into)).is_err());
+    }
+
+    #[test]
+    fn external_url_validation_allows_web_and_mailto_and_blocks_unsafe_schemes() {
+        assert_eq!(
+            normalize_external_url("https://example.com/path?a=1&b=2#top").unwrap(),
+            "https://example.com/path?a=1&b=2#top"
+        );
+        assert_eq!(
+            normalize_external_url("HTTPS://Example.COM/doc").unwrap(),
+            "HTTPS://Example.COM/doc"
+        );
+        assert_eq!(
+            normalize_external_url("http://localhost:8080/test").unwrap(),
+            "http://localhost:8080/test"
+        );
+        assert_eq!(
+            normalize_external_url("mailto:user@example.com").unwrap(),
+            "mailto:user@example.com"
+        );
+        assert_eq!(
+            normalize_external_url("  www.rust-lang.org/learn  ").unwrap(),
+            "https://www.rust-lang.org/learn"
+        );
+        assert_eq!(
+            normalize_external_url("https://example.com/a b").unwrap(),
+            "https://example.com/a%20b"
+        );
+        for blocked in [
+            "",
+            "   ",
+            "file:///C:/Windows/System32/calc.exe",
+            "javascript:alert(1)",
+            "cmd:/c calc",
+            "https://example.com/\"&calc",
+            "https://example.com/\ncalc",
+        ] {
+            assert!(
+                normalize_external_url(blocked).is_err(),
+                "expected URL to be rejected: {blocked:?}"
+            );
+        }
     }
 }

@@ -596,6 +596,14 @@ impl ReaderApp {
                             }
                             response.context_menu(|ui| {
                                 if let Some(uri) = &context_uri {
+                                    if ui.button("Abrir enlace").clicked() {
+                                        if let Err(error) =
+                                            crate::desktop::shell::open_external_url(uri)
+                                        {
+                                            self.notice = Some(error.message);
+                                        }
+                                        ui.close();
+                                    }
                                     if ui.button("Copiar enlace").clicked() {
                                         ui.ctx().copy_text(uri.clone());
                                         self.notice =
@@ -740,13 +748,8 @@ impl ReaderApp {
                             self.tabs[self.active].go_to(*destination, true)
                         }
                         LinkTarget::Uri(uri) => {
-                            if uri.starts_with("https://")
-                                || uri.starts_with("http://")
-                                || uri.starts_with("mailto:")
-                            {
-                                ui.ctx().open_url(egui::OpenUrl::new_tab(uri));
-                            } else {
-                                self.notice=Some("Este enlace utiliza un protocolo que el lector todavía no abre.".into());
+                            if let Err(error) = crate::desktop::shell::open_external_url(uri) {
+                                self.notice = Some(error.message);
                             }
                         }
                     }

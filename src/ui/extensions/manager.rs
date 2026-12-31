@@ -455,7 +455,13 @@ impl Extensions {
                         .map(|package| ManagementResult::Catalog(Box::new(package)))
                 });
             }
-            ui.hyperlink_to("Ver catálogo en la web", catalog::CATALOG_URL);
+            if ui
+                .link("Ver catálogo en la web")
+                .on_hover_text(catalog::CATALOG_URL)
+                .clicked()
+            {
+                let _ = crate::desktop::shell::open_external_url(catalog::CATALOG_URL);
+            }
         });
 
         if !self.updates.is_empty() {

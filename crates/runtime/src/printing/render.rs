@@ -186,10 +186,10 @@ fn render_plan_bands(
                 (0.0, 0.0)
             };
 
-            let dest_origin_x_px = dest.x * px_per_pt;
-            let dest_origin_y_px = dest.y * px_per_pt;
-            let origin_x = -((f64::from(ix0) - dest_origin_x_px + crop_offset_x_px).round() as i32);
-            let origin_y = -((f64::from(iy0) - dest_origin_y_px + crop_offset_y_px).round() as i32);
+            let page_origin_x_px = (dest.x * px_per_pt - crop_offset_x_px).round() as i32;
+            let page_origin_y_px = (dest.y * px_per_pt - crop_offset_y_px).round() as i32;
+            let origin_x = page_origin_x_px - ix0 as i32;
+            let origin_y = page_origin_y_px - iy0 as i32;
 
             let mut bitmap = PdfBitmap::empty(sub_w as i32, sub_h as i32, PdfBitmapFormat::BGRA)
                 .map_err(map_pdfium_err)?;
@@ -484,8 +484,9 @@ pub fn compose_vector_pdf(
     })
 }
 
-/// Renders each face of `PrintPlan` via bounded-memory banding and writes individual PNG files
-/// (one per face) into `output_dir`, applying backpressure so only one band buffer is live at a time.
+/// Renders each face of `PrintPlan` via bounded-memory banding and writes individual raster files
+/// (`.png` when the full face fits inside `budget.render_buffer_bytes`, or streaming `.bmp` with
+/// strictly O(band_bytes) heap usage for larger/high-DPI sheets) into `output_dir`.
 pub fn render_plan_to_raster_files(
     document: &PdfDocument<'_>,
     plan: &PrintPlan,
@@ -514,89 +515,30 @@ pub fn render_plan_to_raster_files(
             .map_err(|m| ReaderError::new(ErrorKind::Render, m))?;
         let surface_h = pt_to_px_checked(face.paper_pt.1, plan.effective_dpi)
             .map_err(|m| ReaderError::new(ErrorKind::Render, m))?;
+        let full_bytes = super::budget::checked_rgba_bytes(surface_w, surface_h)?;
+        let options = BandedRenderOptions {
+            dpi: plan.effective_dpi,
+            color: plan.color,
+            include_annotations: plan.include_annotations,
+            budget,
+        };
 
-        let out_path = output_dir.join(format!("face-{:05}.png", face_idx + 1));
-        let stats = if plan_regions(surface_w, surface_h, &budget)?.uses_2d_tiles {
-            // 2D-tiled page: assemble into an on-disk-bounded PNG via streaming rows after tiling
-            // when total size fits, or emit banded BMP/PNG cleanly.
-            render_face_to_png_file(
-                document,
-                face,
-                &out_path,
-                BandedRenderOptions {
-                    dpi: plan.effective_dpi,
-                    color: plan.color,
-                    include_annotations: plan.include_annotations,
-                    budget,
-                },
-                cancel,
-            )?
+        let (out_path, stats) = if full_bytes <= budget.render_buffer_bytes {
+            let path = output_dir.join(format!("face-{:05}.png", face_idx + 1));
+            let stats = render_face_to_png_file(document, face, &path, options, cancel)?;
+            (path, stats)
         } else {
-            // Horizontal bands: stream directly into PNG scanlines without holding full page in RAM!
-            render_face_to_streaming_png(
-                document,
-                face,
-                &out_path,
-                BandedRenderOptions {
-                    dpi: plan.effective_dpi,
-                    color: plan.color,
-                    include_annotations: plan.include_annotations,
-                    budget,
-                },
-                cancel,
-            )?
+            let path = output_dir.join(format!("face-{:05}.bmp", face_idx + 1));
+            let stats = write_banded_bmp_file(
+                document, face, &path, surface_w, surface_h, options, cancel,
+            )?;
+            (path, stats)
         };
         peak_band = peak_band.max(stats.peak_buffer_bytes);
         files.push(out_path);
     }
     on_progress(plan.total_faces, plan.total_faces);
     Ok((files, peak_band))
-}
-
-fn render_face_to_streaming_png(
-    document: &PdfDocument<'_>,
-    face: &SheetFace,
-    output_path: &Path,
-    options: BandedRenderOptions,
-    cancel: &CancelToken,
-) -> Result<BandedRenderStats, ReaderError> {
-    let surface_w = pt_to_px_checked(face.paper_pt.0, options.dpi)
-        .map_err(|m| ReaderError::new(ErrorKind::Render, m))?;
-    let surface_h = pt_to_px_checked(face.paper_pt.1, options.dpi)
-        .map_err(|m| ReaderError::new(ErrorKind::Render, m))?;
-
-    // Stream horizontal bands into an uncompressed BMP file sequentially (O(band_size) RAM,
-    // zero full-page buffer!), then support PNG or BMP directly (Windows WIC / CUPS accept BMP/PNG).
-    // Note: For PNG specifically, we use BMP when full page exceeds 32 MiB, or PNG when compact.
-    let full_bytes = super::budget::checked_rgba_bytes(surface_w, surface_h)?;
-    if full_bytes <= 32 * 1024 * 1024 {
-        render_face_to_png_file(document, face, output_path, options, cancel)
-    } else {
-        // Stream scanlines into a top-down 32-bit BMP on disk with O(band) memory!
-        let bmp_path = output_path.with_extension("bmp");
-        write_banded_bmp_file(
-            document, face, &bmp_path, surface_w, surface_h, options, cancel,
-        )?;
-        // Rename/keep under requested path only if caller expects exact path: write directly to output_path
-        // using BMP header if large, or move atomically.
-        std::fs::rename(&bmp_path, output_path).map_err(|e| {
-            ReaderError::new(
-                ErrorKind::File,
-                "No se pudo finalizar el archivo rasterizado.",
-            )
-            .with_details(e.to_string())
-        })?;
-        Ok(BandedRenderStats {
-            surface_width: surface_w,
-            surface_height: surface_h,
-            regions_rendered: plan_regions(surface_w, surface_h, &options.budget)?
-                .regions
-                .len(),
-            peak_buffer_bytes: options.budget.render_buffer_bytes,
-            uses_2d_tiles: false,
-            oom_backoffs: 0,
-        })
-    }
 }
 
 fn render_face_to_png_file(
@@ -642,8 +584,8 @@ fn render_face_to_png_file(
     Ok(stats)
 }
 
-/// Streams horizontal RGBA bands sequentially into a top-down 32-bit BGRA BMP file on disk,
-/// keeping heap usage strictly bounded to a single band buffer even for multi-hundred-MB sheets.
+/// Streams 1D horizontal bands OR 2D tiles directly into a top-down 32-bit BGRA BMP file on disk,
+/// keeping heap usage strictly bounded to a single region buffer even for A0 / 600-1200 DPI sheets.
 fn write_banded_bmp_file(
     document: &PdfDocument<'_>,
     face: &SheetFace,
@@ -653,26 +595,37 @@ fn write_banded_bmp_file(
     options: BandedRenderOptions,
     cancel: &CancelToken,
 ) -> Result<BandedRenderStats, ReaderError> {
-    use std::io::{BufWriter, Write};
+    use std::io::{BufWriter, Seek, SeekFrom, Write};
 
     let pixel_bytes = u64::from(width) * u64::from(height) * 4;
-    let file_size = u32::try_from(54 + pixel_bytes).map_err(|_| {
+    let total_bytes = 54u64
+        .checked_add(pixel_bytes)
+        .ok_or_else(|| ReaderError::new(ErrorKind::Render, "Desbordamiento de tamaño BMP."))?;
+    let file_size = u32::try_from(total_bytes).map_err(|_| {
         ReaderError::new(
             ErrorKind::Render,
-            "La imagen rasterizada supera el tamaño máximo del formato BMP.",
+            "La imagen rasterizada supera el límite de 4 GiB del formato BMP.",
         )
     })?;
-    let mut writer = BufWriter::new(std::fs::File::create(path).map_err(|e| {
+    let file = std::fs::File::create(path).map_err(|e| {
         ReaderError::new(ErrorKind::File, "No se pudo crear el archivo BMP temporal.")
             .with_details(e.to_string())
-    })?);
+    })?;
+    file.set_len(total_bytes).map_err(|e| {
+        ReaderError::new(
+            ErrorKind::File,
+            "No hay espacio suficiente en disco para escribir la cara rasterizada.",
+        )
+        .with_details(e.to_string())
+    })?;
+    let mut writer = BufWriter::new(file);
     let mut header = [0u8; 54];
     header[0..2].copy_from_slice(b"BM");
     header[2..6].copy_from_slice(&file_size.to_le_bytes());
     header[10..14].copy_from_slice(&54u32.to_le_bytes());
     header[14..18].copy_from_slice(&40u32.to_le_bytes());
     header[18..22].copy_from_slice(&(width as i32).to_le_bytes());
-    // Negative height = top-down DIB so horizontal strips stream straight in y = 0..H order!
+    // Negative height = top-down DIB so rows stream in y = 0..H order.
     header[22..26].copy_from_slice(&(-(height as i32)).to_le_bytes());
     header[26..28].copy_from_slice(&1u16.to_le_bytes());
     header[28..30].copy_from_slice(&32u16.to_le_bytes());
@@ -685,10 +638,32 @@ fn write_banded_bmp_file(
             .with_details(e.to_string())
     })?;
 
-    let mut row_bgra = vec![0u8; (width as usize) * 4];
+    let mut row_bgra = Vec::new();
+    let sheet_stride = u64::from(width) * 4;
     let stats = render_face_banded(document, face, options, cancel, |region, band| {
         let stride = (region.width as usize) * 4;
+        row_bgra.resize(stride, 0);
+        let is_full_width = region.x == 0 && region.width == width;
+        if is_full_width {
+            let offset = 54u64 + u64::from(region.y) * sheet_stride;
+            writer.seek(SeekFrom::Start(offset)).map_err(|e| {
+                ReaderError::new(ErrorKind::File, "Error posicionando franja BMP en disco.")
+                    .with_details(e.to_string())
+            })?;
+        }
         for row in 0..(region.height as usize) {
+            if !is_full_width {
+                let offset = 54u64
+                    + u64::from(region.y + row as u32) * sheet_stride
+                    + u64::from(region.x) * 4;
+                writer.seek(SeekFrom::Start(offset)).map_err(|e| {
+                    ReaderError::new(
+                        ErrorKind::File,
+                        "Error posicionando bloque 2D BMP en disco.",
+                    )
+                    .with_details(e.to_string())
+                })?;
+            }
             let src = &band[row * stride..(row + 1) * stride];
             for (dst_px, src_px) in row_bgra.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
                 dst_px[0] = src_px[2];

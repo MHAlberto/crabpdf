@@ -507,7 +507,7 @@ pub fn parse_cli_print_settings(raw: &str, settings: &mut PrintSettings) -> Resu
                     subset: BookletSubset::BothSides,
                 };
             }
-            "raster" | "image" => {
+            "raster" | "image" | "as-image" | "asimage" => {
                 settings.print_as_image = true;
                 settings.backend = BackendPolicy::Raster;
             }
@@ -515,7 +515,7 @@ pub fn parse_cli_print_settings(raw: &str, settings: &mut PrintSettings) -> Resu
                 settings.print_as_image = false;
                 settings.backend = BackendPolicy::Vector;
             }
-            "noannotations" => settings.include_annotations = false,
+            "noannotations" | "no-annotations" => settings.include_annotations = false,
             "annotations" => settings.include_annotations = true,
             "borderless" => settings.borderless = true,
             _ if lower.ends_with('x')
@@ -565,7 +565,16 @@ pub fn parse_cli_print_settings(raw: &str, settings: &mut PrintSettings) -> Resu
                 if paper.is_empty() {
                     return Err("El papel paper= no puede estar vacío.".into());
                 }
-                settings.media_id = Some(paper.to_owned());
+                let normalized = match paper.to_ascii_lowercase().as_str() {
+                    "a4" => "iso_a4_210x297mm",
+                    "a3" => "iso_a3_297x420mm",
+                    "a5" => "iso_a5_148x210mm",
+                    "a0" => "iso_a0_841x1189mm",
+                    "letter" | "carta" => "na_letter_8.5x11in",
+                    "legal" | "oficio" => "na_legal_8.5x14in",
+                    _ => paper,
+                };
+                settings.media_id = Some(normalized.to_owned());
             }
             _ if lower.starts_with("nup=") => {
                 let n = lower["nup=".len()..]

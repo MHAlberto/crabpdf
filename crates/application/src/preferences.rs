@@ -1,6 +1,7 @@
 //! Profile values and book-scoped rules, independent of storage.
 use crate::{
     favorites::Favorite,
+    printing::PrinterProfile,
     profile::{LibraryEntry, ReadingCollection, ReadingTotals, StoredDocument},
 };
 use serde::{Deserialize, Serialize};
@@ -32,6 +33,8 @@ pub struct Preferences {
     pub collections: Vec<ReadingCollection>,
     #[serde(skip_serializing_if = "ReadingTotals::is_empty")]
     pub reading_totals: ReadingTotals,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub print_profiles: Vec<PrinterProfile>,
     pub markup_color: [u8; 3],
 }
 
@@ -50,12 +53,28 @@ impl Default for Preferences {
             library: Vec::new(),
             collections: Vec::new(),
             reading_totals: ReadingTotals::default(),
+            print_profiles: Vec::new(),
             markup_color: [255, 230, 50],
         }
     }
 }
 
 impl Preferences {
+    pub fn printer_profile(&self, printer_name: &str) -> Option<&PrinterProfile> {
+        self.print_profiles
+            .iter()
+            .find(|p| p.printer_name == printer_name)
+    }
+
+    pub fn save_printer_profile(&mut self, profile: PrinterProfile) {
+        if profile.printer_name.is_empty() {
+            return;
+        }
+        self.print_profiles
+            .retain(|p| p.printer_name != profile.printer_name);
+        self.print_profiles.insert(0, profile);
+        self.print_profiles.truncate(32);
+    }
     /// Book-scoped view over the existing profile, preserving other books' entries.
     pub fn favorites_for(&self, path: &Path) -> Vec<&Favorite> {
         crate::favorites::for_document(&self.favorites, path)
@@ -161,6 +180,13 @@ impl Preferences {
             &mut merged.collections,
             |a, b| a.id == b.id,
         );
+        merge_entries(
+            &base.print_profiles,
+            &self.print_profiles,
+            &mut merged.print_profiles,
+            |a, b| a.printer_name == b.printer_name,
+        );
+        merged.print_profiles.truncate(32);
         merged.library.retain(|item| {
             !base.library.iter().any(|old| old.path == item.path)
                 || self.library.iter().any(|local| local.path == item.path)

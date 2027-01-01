@@ -130,14 +130,16 @@ pub(super) fn show_preview_panel(
     ui.add_space(4.0);
 
     // Canvas area displaying the physical sheet
-    let canvas_height = (ui.available_height() - 26.0).max(200.0);
+    let canvas_height = (ui.available_height() - 28.0).max(180.0);
+    let canvas_width = (ui.available_width() - 2.0).max(160.0);
     egui::Frame::new()
         .fill(colors.canvas)
         .stroke(Stroke::new(1.0, colors.border))
         .corner_radius(6)
         .inner_margin(8)
         .show(ui, |ui| {
-            ui.set_min_size(Vec2::new(ui.available_width(), canvas_height));
+            ui.set_min_size(Vec2::new(canvas_width - 16.0, canvas_height - 16.0));
+            ui.set_max_size(Vec2::new(canvas_width - 16.0, canvas_height - 16.0));
             if let Some(err) = error {
                 ui.centered_and_justified(|ui| {
                     ui.colored_label(ui.visuals().warn_fg_color, err);

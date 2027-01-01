@@ -384,7 +384,7 @@ impl ReaderApp {
 
         let screen = ctx.content_rect();
         let win_w = (screen.width() - 48.0).clamp(520.0, 960.0);
-        let win_h = (screen.height() - 64.0).clamp(400.0, 680.0);
+        let win_h = (screen.height() - 64.0).clamp(420.0, 660.0);
         let mut open = true;
         let mut start_print = false;
         let mut cancel_job = false;
@@ -404,10 +404,9 @@ impl ReaderApp {
             .id(egui::Id::new("crabpdf-print-dialog"))
             .open(&mut open)
             .collapsible(false)
-            .resizable(true)
-            .default_size(egui::vec2(win_w, win_h))
-            .min_width(480.0)
-            .min_height(360.0)
+            .resizable(false)
+            .fixed_size(egui::vec2(win_w, win_h))
+            .constrain(true)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .show(ctx, |ui| {
                 let Some((doc_id, _rev, current_page, total_pages, _title, _)) = &active_doc else {
@@ -428,25 +427,25 @@ impl ReaderApp {
                     ui.colored_label(ui.visuals().warn_fg_color, err);
                 }
 
-                // Footer reserved height
+                // Footer reserved height (derived from fixed win_h to prevent frame-to-frame growth)
                 let footer_h = if self.printing.active_job.is_some()
                     || self.printing.pending_snapshot.is_some()
                 {
-                    82.0
+                    86.0
                 } else {
-                    54.0
+                    52.0
                 };
-                let body_h = (ui.available_height() - footer_h).max(200.0);
+                let body_h = (win_h - footer_h - 46.0).max(200.0);
 
                 // Two-panel layout (left: reactive preview; right: real-capability settings)
-                let avail_w = ui.available_width();
+                let avail_w = (win_w - 20.0).max(460.0);
                 let narrow = avail_w < 640.0;
                 let right_w = if narrow {
                     avail_w
                 } else {
-                    (avail_w * 0.40).clamp(290.0, 360.0)
+                    (avail_w * 0.42).clamp(300.0, 380.0)
                 };
-                let left_w = (avail_w - right_w - 14.0).max(220.0);
+                let left_w = (avail_w - right_w - 22.0).max(220.0);
 
                 let current_key = self.printing.plan.as_ref().map(|p| PreviewKey {
                     document_id: *doc_id,
@@ -512,8 +511,10 @@ impl ReaderApp {
                             |ui| {
                                 egui::ScrollArea::vertical()
                                     .id_salt("print-settings-scroll")
+                                    .max_height(body_h)
                                     .auto_shrink([false, false])
                                     .show(ui, |ui| {
+                                        ui.set_max_width((right_w - 14.0).max(240.0));
                                         let res = show_settings_panel(
                                             ui,
                                             &mut self.printing.settings,

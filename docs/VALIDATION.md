@@ -2,6 +2,15 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
+## Rama de desarrollo 0.9.4 (`feature/0.9.4-print-engine`)
+
+En Windows 10 x64 (`NT 10.0.19045.0`, Rust `1.96.0`, PDFium `7881`) se validaron localmente:
+- `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` y la totalidad de las pruebas del workspace (`crabpdf`, `crabpdf-core`, `crabpdf-application`, `crabpdf-runtime`, `crabpdf-extension-api`, `crabpdf-install-commit`, `tests/architecture.rs` y `tests/print_engine.rs`).
+- Pruebas nativas con PDFium 7881: 15/15 en `tests/native_pdf.rs` y 3/3 en `tests/print_engine.rs` (equivalencia visual página completa vs franjas 1D y bloques 2D con 0 píxeles de error en transparencias/imágenes/bloques 2D y delta máximo 2/255 en diagonales AA, composición vectorial de folletos/N-up/recorte/anotaciones, streaming BMP bajo presupuesto x86 de 6 MiB, documento real de 10 000 páginas, PDF protegido y consulta de solo lectura de impresoras reales).
+- Benchmarks reproducibles `--release` (`examples/print_benchmark.rs`) y capturas reales del diálogo de impresión en tema claro y oscuro (`examples/print_dialog_smoke.rs`).
+
+**Límites pendientes antes de publicar 0.9.4:** ejecución de CI multiplataforma (Windows x86, Linux x64, macOS Intel/Apple Silicon), validación real de los adaptadores CUPS en Linux y macOS con colas activas, y comparativa física en impresora real frente a SumatraPDF y Google Chrome. Ver [Soporte por plataforma](printing/PLATFORM_SUPPORT.md) y [Benchmarks](printing/BENCHMARKS.md).
+
 ## Entrega 0.9.3
 
 La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/53159234498) aprobó Windows x64/x86 (incluyendo instalación, actualización desde 0.8.2 y desinstalación), Ubuntu x64 y macOS Apple Silicon (más compilación y pruebas en macOS Intel). Los paquetes de [Linux y macOS Apple Silicon](https://github.com/MHAlberto/crabpdf/actions/runs/53159235989) comprobaron la apertura gráfica de PDF, EPUB, DjVu y CBZ. Se añadió recorte nativo de imágenes del PDF y rediseño de los menús y paneles de las 8 extensiones oficiales (`100001`–`100008`), compatibles con el catálogo `crabpdf-extension-packages-0.9`. [Notas de 0.9.3](releases/v0.9.3.md) · [Procedencia](releases/v0.9.3-publication.json).

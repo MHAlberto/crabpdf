@@ -4,7 +4,7 @@ Estas instrucciones se aplican a todo el proyecto. Las instrucciones explícitas
 
 ## Objetivo y alcance acordado
 
-- CrabPDF es un lector de escritorio local, rápido y ligero, desarrollado principalmente en Rust. La versión en desarrollo es **0.9.3** y la última publicación de paquetes es **0.9.3**, con instaladores/portables Windows, DEB/TAR Ubuntu/Linux y los paquetes macOS documentados en la publicación. No es 1.0.
+- CrabPDF es un lector de escritorio local, rápido y ligero, desarrollado principalmente en Rust. La versión en desarrollo es **0.9.4** (rama `feature/0.9.4-print-engine`) y la última publicación de paquetes es **0.9.3**, con instaladores/portables Windows, DEB/TAR Ubuntu/Linux y los paquetes macOS documentados en la publicación. No es 1.0.
 - **V1:** todas las funciones y detalles visibles de la revisión de SumatraPDF fijada en `docs/parity/reference.json`, con equivalentes comprobados por plataforma. Un botón, una extensión reconocida o una compilación correcta no demuestran paridad.
 - **Extensiones 0.5:** el usuario autorizó adelantar la base de paquetes independientes y APIs en Rust. El SDK `crabpdf-extension-api` y el host usan procesos nativos con protocolo versionado. El catálogo de GitHub Pages instala paquetes por código. OCR LaTeX y Pomodoro se distribuyen como paquetes opcionales. El código de aplicación nuevo se escribe en Rust. El motor OCR opcional conserva Python. El host admite WASI mediante un runtime externo y conserva el backend nativo para los paquetes existentes. Mantener los objetivos de paridad V1 con su evidencia propia. Ver `docs/EXTENSIONS.md`.
 - Sistemas objetivo: Windows 10 x64 y x86, Windows 11 x64 y ejecución de la app x86 bajo WOW64, Linux de distribuciones populares y macOS Intel/Apple Silicon. Windows 11 no tiene una edición de SO x86. Ver `docs/V1_PLAN.md` para la matriz y sus límites de evidencia.
@@ -37,6 +37,7 @@ El backlog es trabajo pendiente, no código existente. No usar el número de ide
 | `crates/runtime/src/formats/` | Preparación local de formatos y recuperación de texto/metadatos. |
 | `crates/runtime/src/storage/` | Almacén local de marcas, perfil, bloqueo y persistencia. |
 | `crates/runtime/src/paths.rs`, `src/desktop/` | Rutas y servicios nativos del sistema. |
+| `crates/application/src/printing/`, `crates/runtime/src/printing/`, `src/desktop/printing/`, `src/ui/printing/` | CrabPDF Print Engine: `PrintPlan`, capacidades, franjas, composición vectorial, `--print-worker`, adaptadores SO y diálogo reactivo. |
 | `src/ui/` | Interfaz; `mod.rs` coordina, `viewer.rs` dibuja/interactúa, `panels.rs` presenta controles. |
 | `crates/application/src/commands.rs`, `docs/actions.csv` | Acciones de aplicación y documentación de atajos. |
 | `crates/runtime/src/covers.rs`, `src/ui/home.rs` | Portadas e Inicio. |

@@ -25,6 +25,7 @@ Los instaladores de Windows se publican sin firma digital. Los paquetes de macOS
 
 - Busca en el texto o salta a un capítulo desde el índice plegable. Elige lectura continua, dos páginas, modo libro o pantalla completa.
 - **Recorte de imagen nativo (`Ctrl/⌘ + Mayús + C`):** selecciona cualquier región de la página con marco contrastado y fondo oscurecido para ver la vista previa, copiarla al portapapeles o guardarla como PNG sin instalar extensiones.
+- **Motor avanzado de impresión (`Ctrl/⌘ + P`, rama 0.9.4):** diálogo de dos paneles con vista previa física reactiva (caché LRU de 32 MiB), capacidades reales de impresoras, impresión vectorial y rasterizado incremental por franjas con memoria acotada (6 MiB x86 / 16 MiB x64), N-up (2/4/6/9/16), folletos, márgenes de encuadernación, perfiles por impresora, Guardar como PDF e impresión por CLI (`--print-to`, `--print-to-default`, `--print-settings`). [Documentación del motor de impresión](docs/printing/ARCHITECTURE.md).
 - Resalta y subraya. Copia selecciones entre páginas y guarda una copia del PDF con tus marcas.
 - Guarda favoritos, consulta recientes y retoma la posición de cada documento. Al restaurar una sesión se abre primero la pestaña activa.
 - Además de PDF, abre EPUB, Kindle sin DRM, DjVu, XPS, CHM y cómics. [Formatos y límites](docs/FORMATS_AND_ANNOTATIONS.md).

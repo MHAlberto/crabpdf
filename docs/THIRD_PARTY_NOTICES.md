@@ -17,7 +17,11 @@ Las versiones exactas resueltas están en `Cargo.lock`.
 | resvg 0.48.1 (compilación) | Convertir el SVG aportado por el usuario en iconos nativos | MIT OR Apache-2.0 |
 | embed-resource 3.0.11 (compilación) | Incrustar iconos y propiedades del ejecutable Windows | MIT |
 | roxmltree 0.21.1 | Leer la capa de texto XML de DjVu | MIT OR Apache-2.0 |
-| serde_json 1.0.154 | Metadatos e índice de documentos preparados | MIT OR Apache-2.0 |
+| serde_json 1.0.154 | Metadatos, índice de documentos y protocolo IPC de impresión | MIT OR Apache-2.0 |
+| winprint 0.4.0 (Windows) | Capacidades Print Schema, PrintTicket y envío al spooler Windows | BSD-3-Clause |
+| process-wrap 10.0.1 | Gestión de ciclo de vida y terminación limpia de subprocesos (`--print-worker`, conversores) | Apache-2.0 OR MIT |
+| arboard 3.6.1 | Portapapeles nativo para recorte de imagen del PDF | MIT OR Apache-2.0 |
+| getrandom 0.4.3 / sha2 0.10.9 / zip 8.6.0 / semver 1.0.28 | Identificadores de instantáneas, verificación SHA-256 y paquetes de extensión | MIT OR Apache-2.0 |
 
 `docs/dependencies.csv` registra nombres, versiones, expresiones de licencia y repositorios de todas las dependencias devueltas por `cargo metadata`, incluidas herramientas de compilación, desarrollo y targets distintos. No todas se enlazan con el ejecutable. Regenerar desde la raíz con:
 

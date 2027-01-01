@@ -2,6 +2,10 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
+## Entrega 0.9.3
+
+La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/53159234498) aprobó Windows x64/x86 (incluyendo instalación, actualización desde 0.8.2 y desinstalación), Ubuntu x64 y macOS Apple Silicon (más compilación y pruebas en macOS Intel). Los paquetes de [Linux y macOS Apple Silicon](https://github.com/MHAlberto/crabpdf/actions/runs/53159235989) comprobaron la apertura gráfica de PDF, EPUB, DjVu y CBZ. Se añadió recorte nativo de imágenes del PDF y rediseño de los menús y paneles de las 8 extensiones oficiales (`100001`–`100008`), compatibles con el catálogo `crabpdf-extension-packages-0.9`. [Notas de 0.9.3](releases/v0.9.3.md) · [Procedencia](releases/v0.9.3-publication.json).
+
 ## Entrega 0.9.2
 
 La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/53152543324) aprobó Windows x64/x86 (incluyendo instalación, actualización desde 0.8.2, coexistencia y desinstalación), Ubuntu x64 y macOS Intel/Apple Silicon. Los paquetes de [Linux y macOS Apple Silicon](https://github.com/MHAlberto/crabpdf/actions/runs/53152547901) comprobaron la apertura gráfica de PDF, EPUB, DjVu y CBZ. Las 8 extensiones oficiales (`100001`–`100008`) se actualizaron con compatibilidad `<0.10.0` en `crabpdf-extension-packages-0.9`. [Notas de 0.9.2](releases/v0.9.2.md) · [Procedencia](releases/v0.9.2-publication.json).

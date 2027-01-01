@@ -1,0 +1,109 @@
+{
+    "schema":  1,
+    "version":  "0.9.4",
+    "tag":  "v0.9.4",
+    "tagged_commit":  "a651fa88567ff68d381ee7cbac8f4aae2e25030e",
+    "annotated_tag_object":  "058dbcd284b10136c08ad582f326352d09f93220",
+    "release_url":  "https://github.com/MHAlberto/crabpdf/releases/tag/v0.9.4",
+    "published_at_utc":  "2027-01-01T17:32:25Z",
+    "public_assets_verified":  true,
+    "validated_ci":  "https://github.com/MHAlberto/crabpdf/actions/runs/53170799483",
+    "cross_platform_packages_ci":  "https://github.com/MHAlberto/crabpdf/actions/runs/53170811201",
+    "limits":  [
+                   "Unsigned Windows installers",
+                   "macOS packages use ad-hoc signing without notarization"
+               ],
+    "verification":  {
+                         "public_assets":  13,
+                         "public_checksums_file_verified":  true,
+                         "macos":  [
+                                       {
+                                           "architecture":  "arm64",
+                                           "minimum_macos":  "15.0",
+                                           "tested_macos":  "15",
+                                           "signing":  "ad-hoc",
+                                           "notarized":  false
+                                       }
+                                   ]
+                     },
+    "assets":  [
+                   {
+                       "name":  "crabpdf-0.9.4-format-tools-sources.zip",
+                       "bytes":  82338445,
+                       "sha256":  "7d0916b25cea8c0e340c44ff7d5e763d6c51db325064ad3cd5c1d7b6e35afdc5",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-format-tools-sources.zip"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-linux-x64.tar.gz",
+                       "bytes":  42160988,
+                       "sha256":  "c1cdd77707b6421181e312963dfdd3f85b9c74ba56ed57732f868867d49ebb95",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-linux-x64.tar.gz"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-mac-arm64.dmg",
+                       "bytes":  46272027,
+                       "sha256":  "dc62bcdc71af7a44dde8e3570e58721248691d4f5b369729c558a2051f123560",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-mac-arm64.dmg"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-mac-arm64.zip",
+                       "bytes":  43737359,
+                       "sha256":  "cecf9558b31d9e62a0d6ed228443b9d80d614c735ea8135c03b16e02f856f07a",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-mac-arm64.zip"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-mac-arm64-system-tool-sources.zip",
+                       "bytes":  22639732,
+                       "sha256":  "11c194003b997a4efb9ca0a65951252058e1b1f5e38fe1a9c81a693e16f0cdfb",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-mac-arm64-system-tool-sources.zip"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-ubuntu24.04-amd64.deb",
+                       "bytes":  31782064,
+                       "sha256":  "6b3d1d5dd566262a210c2a74a32df4ec1a783795a4154991e445b502a165588f",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-ubuntu24.04-amd64.deb"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x64.zip",
+                       "bytes":  46078558,
+                       "sha256":  "8239896038f035edd1bf1487352c89a78ac298e04d04604c49655c39d7d12e74",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x64.zip"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x64-setup.exe",
+                       "bytes":  33258304,
+                       "sha256":  "11d2caffa1cd90f7db8ac49cbc70448a227c27a2de450356f0416a2e146905f9",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x64-setup.exe"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x64-setup.exe.json",
+                       "bytes":  608,
+                       "sha256":  "3eba49db1bd72a03c2dd26c71251ff3e246bf383602ecf46bf41407321b4120a",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x64-setup.exe.json"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x86.zip",
+                       "bytes":  45532412,
+                       "sha256":  "a50a1108a4ceb3c90fd63310565daafdc4acbe6e3e7b8da0a00b44098929b413",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x86.zip"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x86-setup.exe",
+                       "bytes":  32969025,
+                       "sha256":  "e5090ed0790924f7f799084aede58d055932d2b0b0d54b08dff7c63bad410443",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x86-setup.exe"
+                   },
+                   {
+                       "name":  "crabpdf-0.9.4-win-x86-setup.exe.json",
+                       "bytes":  606,
+                       "sha256":  "4af7f8008f3533313d0a993876c96a9eaa4179c76bbda49e48836cc04af05ac0",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x86-setup.exe.json"
+                   },
+                   {
+                       "name":  "SHA256SUMS-v0.9.4.txt",
+                       "bytes":  1192,
+                       "sha256":  "c5d00a7d036f1265e6c43b52d66d163e6d918bed6af716d030425d28d1672ac5",
+                       "url":  "https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/SHA256SUMS-v0.9.4.txt"
+                   }
+               ]
+}

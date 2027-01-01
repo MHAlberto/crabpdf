@@ -2,14 +2,16 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
-## Rama de desarrollo 0.9.4 (`feature/0.9.4-print-engine`)
+## Entrega 0.9.4
 
-En Windows 10 x64 (`NT 10.0.19045.0`, Rust `1.96.0`, PDFium `7881`) se validaron localmente:
-- `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` y la totalidad de las pruebas del workspace (`crabpdf`, `crabpdf-core`, `crabpdf-application`, `crabpdf-runtime`, `crabpdf-extension-api`, `crabpdf-install-commit`, `tests/architecture.rs` y `tests/print_engine.rs`).
+La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/53170799483) aprobó 6/6 en verde: Windows x64 y x86 (instalación, actualización desde 0.8.2, desinstalación y prueba de coexistencia x64/x86), Ubuntu 24.04 x64, macOS Apple Silicon y macOS Intel. Los paquetes de [Linux y macOS Apple Silicon](https://github.com/MHAlberto/crabpdf/actions/runs/53170811201) comprobaron la apertura gráfica de PDF, EPUB, DjVu y CBZ.
+
+En Windows 10 x64 (`NT 10.0.19045.0`, Rust `1.96.0`, PDFium `7881`) se validaron además localmente:
+- `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` y 176 pruebas del workspace (`tests/architecture.rs`, `tests/print_engine.rs` y suites por crate).
 - Pruebas nativas con PDFium 7881: 15/15 en `tests/native_pdf.rs` y 3/3 en `tests/print_engine.rs` (equivalencia visual página completa vs franjas 1D y bloques 2D con 0 píxeles de error en transparencias/imágenes/bloques 2D y delta máximo 2/255 en diagonales AA, composición vectorial de folletos/N-up/recorte/anotaciones, streaming BMP bajo presupuesto x86 de 6 MiB, documento real de 10 000 páginas, PDF protegido y consulta de solo lectura de impresoras reales).
 - Benchmarks reproducibles `--release` (`examples/print_benchmark.rs`) y capturas reales del diálogo de impresión en tema claro y oscuro (`examples/print_dialog_smoke.rs`).
 
-**Límites pendientes antes de publicar 0.9.4:** ejecución de CI multiplataforma (Windows x86, Linux x64, macOS Intel/Apple Silicon), validación real de los adaptadores CUPS en Linux y macOS con colas activas, y comparativa física en impresora real frente a SumatraPDF y Google Chrome. Ver [Soporte por plataforma](printing/PLATFORM_SUPPORT.md) y [Benchmarks](printing/BENCHMARKS.md).
+**Límites declarados:** los instaladores Windows se publican sin firma digital; los paquetes macOS usan firma ad hoc sin notarización; quedan pendientes la prueba física en papel y la validación de los adaptadores CUPS contra una cola de impresión física activa en Linux y macOS. [Notas de 0.9.4](releases/v0.9.4.md) · [Procedencia](releases/v0.9.4-publication.json) · [Soporte por plataforma](printing/PLATFORM_SUPPORT.md) · [Benchmarks](printing/BENCHMARKS.md).
 
 ## Entrega 0.9.3
 

@@ -2,7 +2,7 @@
 
 Alcance actualizado por el usuario el **13 de octubre de 2026**.
 
-La publicación del lector que sirve de referencia es [**0.9.3**](releases/v0.9.3-publication.json). Entre 0.8.0 y 0.9.3 se incorporaron cuaderno local, recuperación de marcas, colecciones, diálogo de impresión, instancia única autenticada por perfil, verificación en streaming de descargas, herramientas de oficina opcionales, detección de formato por cabecera, apertura nativa de hipervínculos y URLs en texto plano, índice jerárquico colapsable, recorte nativo de imágenes del PDF y rediseño integral de las 8 extensiones oficiales. El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv), el [inventario inicial de comportamientos](parity/behaviors.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
+La publicación del lector que sirve de referencia es [**0.9.4**](releases/v0.9.4-publication.json). Entre 0.8.0 y 0.9.4 se incorporaron cuaderno local, recuperación de marcas, colecciones, instancia única autenticada por perfil, verificación en streaming de descargas, herramientas de oficina opcionales, detección de formato por cabecera, apertura nativa de hipervínculos y URLs en texto plano, índice jerárquico colapsable, recorte nativo de imágenes del PDF, rediseño integral de las 8 extensiones oficiales y el nuevo motor avanzado de impresión (CrabPDF Print Engine). El [plan ejecutable](V1_PLAN.md), el [backlog R00–R30](V1_BACKLOG.csv), el [inventario inicial de comportamientos](parity/behaviors.csv) y la [validación](VALIDATION.md) distinguen lo realizado de lo pendiente. Los informes anteriores están en el [historial](history/README.md).
 
 ## Extensiones adelantadas en 0.5.0
 

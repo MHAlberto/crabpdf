@@ -4,20 +4,20 @@
 
 Lector de escritorio para PDF, libros electrónicos y cómics. Abre varios documentos en pestañas, marca pasajes y continúa la lectura desde tu equipo.
 
-**[Descargar CrabPDF 0.9.3](https://mhalberto.github.io/crabpdf/#descargas)** · [Catálogo de extensiones](https://mhalberto.github.io/crabpdf/extensions/) · [Guía de uso](docs/USAGE.md)
+**[Descargar CrabPDF 0.9.4](https://mhalberto.github.io/crabpdf/#descargas)** · [Catálogo de extensiones](https://mhalberto.github.io/crabpdf/extensions/) · [Guía de uso](docs/USAGE.md)
 
 [![CrabPDF 0.6.0 abierto en Windows con un PDF de series de Fourier](docs/screenshots/0.6.0-reading.png)](docs/screenshots/0.6.0-reading.png)
 
 ## Descargar
 
-| Sistema | Descargas de 0.9.3 |
+| Sistema | Descargas de 0.9.4 |
 | --- | --- |
-| Windows 10 y 11 x64 | [Instalador](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-win-x64-setup.exe) · [Portable](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-win-x64.zip) |
-| Windows x86 | [Instalador](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-win-x86-setup.exe) · [Portable](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-win-x86.zip) |
-| Ubuntu 24.04 x64 y Linux x64 | [DEB](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-ubuntu24.04-amd64.deb) · [TAR.GZ para glibc 2.36+](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-linux-x64.tar.gz) |
-| macOS 15.0+ con Apple Silicon | [DMG](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-mac-arm64.dmg) · [ZIP](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/crabpdf-0.9.3-mac-arm64.zip) |
+| Windows 10 y 11 x64 | [Instalador](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x64-setup.exe) · [Portable](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x64.zip) |
+| Windows x86 | [Instalador](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x86-setup.exe) · [Portable](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-win-x86.zip) |
+| Ubuntu 24.04 x64 y Linux x64 | [DEB](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-ubuntu24.04-amd64.deb) · [TAR.GZ para glibc 2.36+](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-linux-x64.tar.gz) |
+| macOS 15.0+ con Apple Silicon | [DMG](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-mac-arm64.dmg) · [ZIP](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/crabpdf-0.9.4-mac-arm64.zip) |
 
-[Notas de 0.9.3](docs/releases/v0.9.3.md) · [Sumas SHA-256](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.3/SHA256SUMS-v0.9.3.txt) · [Procedencia de los paquetes](docs/releases/v0.9.3-publication.json)
+[Notas de 0.9.4](docs/releases/v0.9.4.md) · [Sumas SHA-256](https://github.com/MHAlberto/crabpdf/releases/download/v0.9.4/SHA256SUMS-v0.9.4.txt) · [Procedencia de los paquetes](docs/releases/v0.9.4-publication.json)
 
 Los instaladores de Windows se publican sin firma digital. Los paquetes de macOS llevan firma ad hoc y se distribuyen sin notarización. La interfaz se comprobó en Windows 10 x64, Ubuntu 24.04 y macOS 15. El ejecutable Windows x86 se comprobó bajo WOW64. [Pruebas y alcance por plataforma](docs/VALIDATION.md).
 
@@ -25,7 +25,7 @@ Los instaladores de Windows se publican sin firma digital. Los paquetes de macOS
 
 - Busca en el texto o salta a un capítulo desde el índice plegable. Elige lectura continua, dos páginas, modo libro o pantalla completa.
 - **Recorte de imagen nativo (`Ctrl/⌘ + Mayús + C`):** selecciona cualquier región de la página con marco contrastado y fondo oscurecido para ver la vista previa, copiarla al portapapeles o guardarla como PNG sin instalar extensiones.
-- **Motor avanzado de impresión (`Ctrl/⌘ + P`, rama 0.9.4):** diálogo de dos paneles con vista previa física reactiva (caché LRU de 32 MiB), capacidades reales de impresoras, impresión vectorial y rasterizado incremental por franjas con memoria acotada (6 MiB x86 / 16 MiB x64), N-up (2/4/6/9/16), folletos, márgenes de encuadernación, perfiles por impresora, Guardar como PDF e impresión por CLI (`--print-to`, `--print-to-default`, `--print-settings`). [Documentación del motor de impresión](docs/printing/ARCHITECTURE.md).
+- **Motor avanzado de impresión (`Ctrl/⌘ + P`):** diálogo de dos paneles con vista previa física reactiva (caché LRU de 32 MiB), capacidades reales de impresoras, impresión vectorial y rasterizado incremental por franjas con memoria acotada (6 MiB x86 / 16 MiB x64), N-up (2/4/6/9/16), folletos, márgenes de encuadernación, perfiles por impresora, Guardar como PDF e impresión por CLI (`--print-to`, `--print-to-default`, `--print-settings`). [Documentación del motor de impresión](docs/printing/ARCHITECTURE.md).
 - Resalta y subraya. Copia selecciones entre páginas y guarda una copia del PDF con tus marcas.
 - Guarda favoritos, consulta recientes y retoma la posición de cada documento. Al restaurar una sesión se abre primero la pestaña activa.
 - Además de PDF, abre EPUB, Kindle sin DRM, DjVu, XPS, CHM y cómics. [Formatos y límites](docs/FORMATS_AND_ANNOTATIONS.md).

@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes de CrabPDF se documentan aquí y en `docs/releases/`.
 
-## [0.9.4] — En preparación (`feature/0.9.4-print-engine`)
+## [0.9.4] — 2027-01-01
 
 Modernización integral del motor de impresión (**CrabPDF Print Engine**) inspirada en las mejores decisiones técnicas de SumatraPDF y Chromium, implementada de forma independiente en Rust bajo licencia MIT y manteniendo `unsafe_code = "forbid"`.
 

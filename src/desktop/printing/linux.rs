@@ -407,7 +407,7 @@ fn submit_files(
     } else {
         plan.copies.max(1)
     };
-    let mut last_job_id = None;
+    let mut last_job_id: Option<String> = None;
     let total = host_copies as usize;
     for copy_idx in 0..host_copies {
         if cancelled.load(Ordering::Acquire) {

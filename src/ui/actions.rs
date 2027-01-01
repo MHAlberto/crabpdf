@@ -74,7 +74,7 @@ impl ReaderApp {
                 .is_some_and(|d| d.page + 1 < d.info.page_count),
             Action::Back => self.state().can_back(),
             Action::Forward => self.state().can_forward(),
-            Action::ExtensionArea => self
+            Action::ExtensionArea | Action::Snapshot => self
                 .state()
                 .details
                 .as_ref()
@@ -238,6 +238,7 @@ impl ReaderApp {
             Action::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Action::CheckUpdate => self.updates.open(ctx),
             Action::Extensions => self.extensions_open(ctx),
+            Action::Snapshot => self.toggle_snapshot_mode(),
             Action::ExtensionArea => self.start_extension_area(ctx),
             Action::ExtensionSelection => self.extension_text_selection(ctx),
             Action::DuplicateWindow => {

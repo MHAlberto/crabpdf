@@ -5,6 +5,8 @@ mod panels;
 mod statistics;
 mod timer;
 
+pub(super) use manager::{card, palette, pill, primary};
+
 use super::*;
 use crate::desktop::extensions::{
     InstalledPackage, Inventory, Invocation, Repository, RunningExtension,
@@ -14,7 +16,7 @@ use crabpdf_application::notebook::{MAX_NOTE_TEXT, Note, NoteAnchor, NoteKind};
 use crabpdf_core::document::{Bounds, SelectionCapture};
 use crabpdf_extension_api::catalog::valid_code;
 use crabpdf_extension_api::{ExtensionCommand, ExtensionOutput, HostPanel, InputKind, Region};
-use eframe::egui::{Color32, Rect, Stroke, StrokeKind};
+use eframe::egui::{Color32, Rect, RichText, Stroke};
 use std::{collections::BTreeMap, path::PathBuf, sync::mpsc};
 
 enum ManagementResult {
@@ -43,6 +45,12 @@ struct ExtensionResult {
     reveal: bool,
 }
 
+struct HistoryEntry {
+    owner: PackageKey,
+    kind: crabpdf_extension_api::OutputKind,
+    text: String,
+}
+
 fn package_key(package: &InstalledPackage) -> PackageKey {
     (
         package.manifest.id.clone(),
@@ -58,6 +66,7 @@ pub(super) struct Extensions {
     guide: guide::ReadingGuide,
     loaded: bool,
     show_catalog_tab: bool,
+    search_filter: String,
     focused: Option<PackageKey>,
     pending_remove: Option<PackageKey>,
     operation_label: &'static str,
@@ -73,6 +82,7 @@ pub(super) struct Extensions {
     drag: Option<(DocumentId, usize, egui::Pos2)>,
     selected: Option<(DocumentRevision, usize, Bounds)>,
     capture: Option<SelectionCapture>,
+    capture_preview: Option<egui::TextureHandle>,
     pending: Option<u64>,
     capture_error: Option<String>,
     focus_command: bool,
@@ -80,10 +90,12 @@ pub(super) struct Extensions {
     serial: u64,
     running: Option<ExtensionRun>,
     results: BTreeMap<PackageKey, ExtensionResult>,
+    history: Vec<HistoryEntry>,
     latest: Option<PackageKey>,
     pub(super) note_request: Option<(DocumentRevision, Note)>,
     message: Option<String>,
 }
+
 impl Extensions {
     pub fn result_text(&self) -> Option<&str> {
         self.results
@@ -93,12 +105,14 @@ impl Extensions {
             .ok()
             .map(|output| output.text.as_str())
     }
+
     fn busy(&self) -> bool {
         self.operation.is_some()
             || self.picker.is_some()
             || self.running.is_some()
             || self.pending.is_some()
     }
+
     fn manage(
         &mut self,
         ctx: &egui::Context,
@@ -117,12 +131,14 @@ impl Extensions {
             Err(e) => self.message = Some(e.to_string()),
         }
     }
+
     pub(super) fn forget_document(&mut self, document: DocumentId) {
         self.statistics.forget(document);
     }
 
     pub(super) fn reader_controls(&mut self, ui: &mut egui::Ui, compact: bool) {
         let mut selected = None;
+        let mut open_manager = false;
         let mut has_tools = false;
         for package in self
             .inventory
@@ -136,7 +152,7 @@ impl Extensions {
                 let tooltip = format!("{} · {}", package.manifest.name, timer.phase());
                 if ui
                     .add(
-                        egui::Button::new(egui::RichText::new(clock).monospace())
+                        egui::Button::new(RichText::new(clock).monospace())
                             .selected(self.panels.active.as_ref() == Some(id) || timer.running()),
                     )
                     .on_hover_text(tooltip)
@@ -149,21 +165,43 @@ impl Extensions {
             }
         }
         if has_tools && !compact {
+            let colors = palette(ui);
+            let active_id = self.panels.active.clone();
             ui.menu_button("Herramientas", |ui| {
-                for package in self
-                    .inventory
-                    .packages
-                    .iter()
-                    .filter(|package| package.enabled)
-                {
-                    if ui.button(&package.manifest.name).clicked() {
-                        selected = Some(package.clone());
-                        ui.close();
+                for &(rank, title) in manager::CATEGORIES {
+                    let group: Vec<_> = self
+                        .inventory
+                        .packages
+                        .iter()
+                        .filter(|p| p.enabled && manager::category_rank(&p.manifest) == rank)
+                        .collect();
+                    if group.is_empty() {
+                        continue;
                     }
+                    ui.label(RichText::new(title).small().strong().color(colors.muted));
+                    for package in group {
+                        let is_active = active_id.as_deref() == Some(package.manifest.id.as_str());
+                        let text = if is_active {
+                            format!("● {}", package.manifest.name)
+                        } else {
+                            package.manifest.name.clone()
+                        };
+                        if ui.button(text).clicked() {
+                            selected = Some(package.clone());
+                            ui.close();
+                        }
+                    }
+                    ui.separator();
+                }
+                if ui.button("Gestor de extensiones…").clicked() {
+                    open_manager = true;
+                    ui.close();
                 }
             });
         }
-        if let Some(package) = selected {
+        if open_manager {
+            self.open = true;
+        } else if let Some(package) = selected {
             self.toggle_tool(&package);
         }
     }
@@ -231,48 +269,54 @@ impl Extensions {
     }
 
     pub(super) fn menu_entries(&mut self, ui: &mut egui::Ui) {
-        if self
+        let has_enabled = self
             .inventory
             .packages
             .iter()
-            .any(|package| package.enabled)
-        {
-            ui.separator();
+            .any(|package| package.enabled);
+        if !has_enabled {
+            return;
         }
-        for package in self
-            .inventory
-            .packages
-            .iter()
-            .filter(|package| package.enabled)
-        {
-            if matches!(
-                package.manifest.panel,
-                Some(HostPanel::PdfOrganizer | HostPanel::PdfEditor)
-            ) {
-                if ui.button(&package.manifest.name).clicked() {
-                    self.panels.open(package);
-                    self.open = false;
-                    ui.close();
-                }
+        let colors = palette(ui);
+        let active_id = self.panels.active.clone();
+        let mut selected = None;
+        let mut close_active = false;
+        for &(rank, title) in manager::CATEGORIES {
+            let group: Vec<_> = self
+                .inventory
+                .packages
+                .iter()
+                .filter(|p| p.enabled && manager::category_rank(&p.manifest) == rank)
+                .collect();
+            if group.is_empty() {
                 continue;
             }
-            ui.menu_button(&package.manifest.name, |ui| {
-                if ui.button("Abrir").clicked() {
-                    self.panels.open(package);
-                    self.open = false;
+            ui.separator();
+            ui.label(RichText::new(title).small().strong().color(colors.muted));
+            for package in group {
+                let is_active = active_id.as_deref() == Some(package.manifest.id.as_str());
+                let text = if is_active {
+                    format!("● {}", package.manifest.name)
+                } else {
+                    package.manifest.name.clone()
+                };
+                if ui.button(text).clicked() {
+                    selected = Some(package.clone());
                     ui.close();
                 }
-                if ui
-                    .add_enabled(
-                        self.panels.active.as_deref() == Some(&package.manifest.id),
-                        egui::Button::new("Cerrar"),
-                    )
-                    .clicked()
-                {
-                    self.panels.close();
-                    ui.close();
-                }
-            });
+            }
+        }
+        if self.panels.active.is_some() {
+            ui.separator();
+            if ui.button("Cerrar panel abierto").clicked() {
+                close_active = true;
+                ui.close();
+            }
+        }
+        if close_active {
+            self.panels.close();
+        } else if let Some(package) = selected {
+            self.toggle_tool(&package);
         }
     }
 
@@ -313,38 +357,36 @@ impl Extensions {
             return;
         };
         self.command_button = None;
-        let width = (parent.available_width() * 0.49).clamp(148.0, 460.0);
+        let colors = palette(parent);
+        let width = (parent.available_width() * 0.49).clamp(160.0, 460.0);
+        let mut close = false;
+        let mut switch = None;
+        let mut open_manager = false;
         egui::Panel::right("office-dock")
             .default_size(376.0_f32.min(width))
-            .size_range(148.0..=width)
+            .size_range(160.0..=width)
             .resizable(true)
-            .frame(
-                egui::Frame::NONE
-                    .fill(parent.visuals().panel_fill)
-                    .inner_margin(12),
-            )
+            .frame(egui::Frame::NONE.fill(colors.surface).inner_margin(12))
             .show(parent, |ui| {
-                let close = ui
-                    .horizontal_wrapped(|ui| {
-                        ui.heading(&package.manifest.name);
-                        ui.button("Cerrar")
-                            .on_hover_text("Cerrar el panel de extensión")
-                            .clicked()
-                    })
-                    .inner;
-                if close {
-                    self.panels.close();
-                    return;
-                }
+                (close, switch, open_manager) = self.dock_header(ui, &package, "office-dock-tool");
                 ui.separator();
                 egui::ScrollArea::vertical()
                     .id_salt(("office-tool", &package.manifest.id))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         body(ui);
+                        ui.add_space(6.0);
+                        ui.separator();
                         self.panels.shortcuts(ui, &package.manifest.id, data);
                     });
             });
+        if open_manager {
+            self.open = true;
+        } else if close {
+            self.panels.close();
+        } else if let Some(package) = switch {
+            self.panels.open(&package);
+        }
     }
 
     fn retain_results(&mut self) {
@@ -354,96 +396,232 @@ impl Extensions {
                 .iter()
                 .any(|p| p.enabled && p.manifest.id == key.0 && p.manifest.version == key.1)
         });
+        self.history.retain(|entry| {
+            self.inventory.packages.iter().any(|p| {
+                p.enabled && p.manifest.id == entry.owner.0 && p.manifest.version == entry.owner.1
+            })
+        });
     }
 
     fn show_capture_status(&self, ui: &mut egui::Ui) {
         if self.pending.is_some() {
-            ui.label("Preparando el recorte…");
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label("Preparando el recorte…");
+            });
         }
         if let Some(error) = &self.capture_error {
-            ui.label(error);
+            ui.colored_label(ui.visuals().error_fg_color, error);
         }
     }
 
     fn show_run_status(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, key: &PackageKey) {
+        let colors = palette(ui);
         if let Some(run) = &mut self.running
             && &run.owner == key
             && !run.discarded
         {
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(if run.cancelling {
-                    "Cancelando…"
-                } else {
-                    "Ejecutando extensión…"
-                });
-                if ui
-                    .add_enabled(!run.cancelling, egui::Button::new("Cancelar"))
-                    .clicked()
-                {
-                    run.process.cancel();
-                    run.cancelling = true;
-                }
-            });
-        }
-        let Some(entry) = self.results.get_mut(key) else {
-            return;
-        };
-        let response = match &mut entry.result {
-            Err(error) => ui.label(error.as_str()),
-            Ok(output) => {
-                ui.vertical(|ui| {
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        ui.strong(match output.kind {
-                            crabpdf_extension_api::OutputKind::Text => "Resultado",
-                            crabpdf_extension_api::OutputKind::Latex => "LaTeX",
-                        });
-                        if ui.button("Copiar resultado").clicked() {
-                            ctx.copy_text(output.text.clone());
+            ui.add_space(6.0);
+            card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(if run.cancelling {
+                        "Cancelando…"
+                    } else {
+                        "Ejecutando extensión…"
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .add_enabled(!run.cancelling, egui::Button::new("Cancelar").small())
+                            .clicked()
+                        {
+                            run.process.cancel();
+                            run.cancelling = true;
                         }
                     });
-                    if let (Some(document), Some(anchor)) = (entry.document, entry.origin)
-                        && ui
-                            .add_enabled(
-                                !output.text.trim().is_empty()
-                                    && output.text.len() <= MAX_NOTE_TEXT,
-                                egui::Button::new("Guardar en el cuaderno"),
-                            )
-                            .clicked()
-                    {
-                        self.note_request = Some((
-                            document,
-                            Note {
-                                id: 0,
-                                kind: if output.kind == crabpdf_extension_api::OutputKind::Latex {
-                                    NoteKind::Latex
-                                } else {
-                                    NoteKind::Quote
-                                },
-                                anchor,
-                                excerpt: output.text.clone(),
-                                comment: String::new(),
-                            },
-                        ));
-                    }
-                    egui::ScrollArea::vertical()
+                });
+            });
+        }
+
+        let mut clear_result = false;
+        if let Some(entry) = self.results.get_mut(key) {
+            ui.add_space(6.0);
+            let mut reveal_rect = None;
+            card(ui, |ui| match &mut entry.result {
+                Err(error) => {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("Error al ejecutar")
+                                .small()
+                                .strong()
+                                .color(ui.visuals().error_fg_color),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button("×").clicked() {
+                                clear_result = true;
+                            }
+                        });
+                    });
+                    let response = ui.colored_label(ui.visuals().error_fg_color, error.as_str());
+                    reveal_rect = Some(response);
+                }
+                Ok(output) => {
+                    let chars = output.text.chars().count();
+                    let words = output.text.split_whitespace().count();
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new(match output.kind {
+                                crabpdf_extension_api::OutputKind::Text => "Resultado",
+                                crabpdf_extension_api::OutputKind::Latex => "LaTeX",
+                            })
+                            .small()
+                            .strong(),
+                        );
+                        ui.label(
+                            RichText::new(format!("{chars} car. · {words} pal."))
+                                .small()
+                                .color(colors.muted),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .small_button("×")
+                                .on_hover_text("Limpiar resultado")
+                                .clicked()
+                            {
+                                clear_result = true;
+                            }
+                        });
+                    });
+                    ui.add_space(4.0);
+                    let response = egui::ScrollArea::vertical()
                         .id_salt("extension-output")
-                        .max_height(144.0)
+                        .max_height(152.0)
                         .show(ui, |ui| {
                             ui.add(
                                 egui::TextEdit::multiline(&mut output.text)
                                     .code_editor()
-                                    .desired_rows(3)
+                                    .desired_rows(4)
                                     .desired_width(f32::INFINITY),
-                            );
-                        });
-                })
-                .response
+                            )
+                        })
+                        .inner;
+                    reveal_rect = Some(response);
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| {
+                        if primary(ui, !output.text.is_empty(), "Copiar").clicked() {
+                            ctx.copy_text(output.text.clone());
+                        }
+                        if output.kind == crabpdf_extension_api::OutputKind::Latex {
+                            if ui
+                                .add_enabled(
+                                    !output.text.trim().is_empty(),
+                                    egui::Button::new("$…$").small(),
+                                )
+                                .on_hover_text("Copiar como fórmula en línea ($…$)")
+                                .clicked()
+                            {
+                                ctx.copy_text(format!("${}$", output.text.trim()));
+                            }
+                            if ui
+                                .add_enabled(
+                                    !output.text.trim().is_empty(),
+                                    egui::Button::new("$$…$$").small(),
+                                )
+                                .on_hover_text("Copiar como bloque matemático ($$…$$)")
+                                .clicked()
+                            {
+                                ctx.copy_text(format!("$$\n{}\n$$", output.text.trim()));
+                            }
+                        } else if ui
+                            .add_enabled(
+                                !output.text.trim().is_empty(),
+                                egui::Button::new("Una línea").small(),
+                            )
+                            .on_hover_text("Copiar uniendo saltos de línea en un solo párrafo")
+                            .clicked()
+                        {
+                            let joined: String =
+                                output.text.split_whitespace().collect::<Vec<_>>().join(" ");
+                            ctx.copy_text(joined);
+                        }
+                        if let (Some(document), Some(anchor)) = (entry.document, entry.origin)
+                            && ui
+                                .add_enabled(
+                                    !output.text.trim().is_empty()
+                                        && output.text.len() <= MAX_NOTE_TEXT,
+                                    egui::Button::new("Guardar nota").small(),
+                                )
+                                .on_hover_text("Guardar este resultado en el cuaderno")
+                                .clicked()
+                        {
+                            self.note_request = Some((
+                                document,
+                                Note {
+                                    id: 0,
+                                    kind: if output.kind == crabpdf_extension_api::OutputKind::Latex
+                                    {
+                                        NoteKind::Latex
+                                    } else {
+                                        NoteKind::Quote
+                                    },
+                                    anchor,
+                                    excerpt: output.text.clone(),
+                                    comment: String::new(),
+                                },
+                            ));
+                        }
+                    });
+                }
+            });
+            if std::mem::take(&mut entry.reveal)
+                && let Some(response) = reveal_rect
+            {
+                response.scroll_to_me(None);
             }
-        };
-        if std::mem::take(&mut entry.reveal) {
-            response.scroll_to_me(None);
+        }
+        if clear_result {
+            self.results.remove(key);
+        }
+
+        let recent: Vec<_> = self
+            .history
+            .iter()
+            .filter(|entry| &entry.owner == key)
+            .take(5)
+            .collect();
+        if !recent.is_empty() {
+            ui.add_space(6.0);
+            ui.collapsing(format!("Historial reciente ({})", recent.len()), |ui| {
+                for entry in recent {
+                    let preview: String = entry
+                        .text
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .chars()
+                        .take(36)
+                        .collect();
+                    let suffix = if entry.text.chars().count() > 36 {
+                        "…"
+                    } else {
+                        ""
+                    };
+                    ui.horizontal(|ui| {
+                        let tag = match entry.kind {
+                            crabpdf_extension_api::OutputKind::Latex => "TeX",
+                            crabpdf_extension_api::OutputKind::Text => "TXT",
+                        };
+                        ui.label(RichText::new(tag).small().monospace().color(colors.accent));
+                        ui.label(RichText::new(format!("{preview}{suffix}")).small())
+                            .on_hover_text(&entry.text);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.small_button("Copiar").clicked() {
+                                ctx.copy_text(entry.text.clone());
+                            }
+                        });
+                    });
+                }
+            });
         }
     }
 
@@ -530,12 +708,14 @@ impl Extensions {
             }
         }
     }
+
     fn invalidate_document(&mut self, identity: Option<DocumentRevision>) {
         if self
             .selected
             .is_some_and(|(selected, _, _)| Some(selected) != identity)
         {
             self.capture = None;
+            self.capture_preview = None;
             self.pending = None;
             self.selected = None;
             self.capture_error = None;
@@ -560,6 +740,25 @@ impl Extensions {
         if let Some(result) = self.running.as_ref().and_then(|run| run.process.poll()) {
             let run = self.running.take().expect("polled an active run");
             if !run.discarded {
+                if let Ok(output) = &result
+                    && !output.text.trim().is_empty()
+                {
+                    let duplicate = self
+                        .history
+                        .first()
+                        .is_some_and(|last| last.owner == run.owner && last.text == output.text);
+                    if !duplicate {
+                        self.history.insert(
+                            0,
+                            HistoryEntry {
+                                owner: run.owner.clone(),
+                                kind: output.kind,
+                                text: output.text.clone(),
+                            },
+                        );
+                        self.history.truncate(15);
+                    }
+                }
                 self.results.insert(
                     run.owner,
                     ExtensionResult {
@@ -584,22 +783,26 @@ impl Extensions {
         selecting
     }
 }
+
 impl ReaderApp {
     pub(super) fn start_extension_area(&mut self, ctx: &egui::Context) {
         if self.extensions.busy() {
             return;
         }
+        self.snapshot.cancel();
         self.extensions_open(ctx);
         self.extensions.selecting = true;
         self.extensions.open = false;
         self.extensions.drag = None;
         self.extensions.capture = None;
+        self.extensions.capture_preview = None;
         self.extensions.capture_error = None;
         self.extensions.selected = None;
         if let Some(tab) = self.tabs.get_mut(self.active) {
             tab.view.selection_drag = None;
         }
     }
+
     pub(super) fn extensions_open(&mut self, ctx: &egui::Context) {
         self.extensions.open = true;
         self.extensions.loaded = true;
@@ -611,6 +814,7 @@ impl ReaderApp {
             repository.inventory().map(ManagementResult::Packages)
         });
     }
+
     pub(super) fn poll_extensions(&mut self, ctx: &egui::Context) {
         if !self.extensions.loaded {
             self.extensions.loaded = true;
@@ -685,7 +889,10 @@ impl ReaderApp {
                     }
                     Ok(ManagementResult::Updates(updates)) => {
                         if updates.is_empty() {
-                            self.extensions.message = Some("No hay actualizaciones compatibles para las extensiones instaladas.".into());
+                            self.extensions.message = Some(
+                                "No hay actualizaciones compatibles para las extensiones instaladas."
+                                    .into(),
+                            );
                         }
                         self.extensions.updates = updates;
                     }
@@ -727,7 +934,7 @@ impl ReaderApp {
                 self.state()
                     .document
                     .as_ref()
-                    .map(|document| (document.id, document.page))
+                    .map(|document| (document.id, document.page, document.info.page_count))
             })
             .flatten();
         let statistics_visible = self.extensions.dock_visible()
@@ -753,9 +960,13 @@ impl ReaderApp {
         }
 
         if self.extensions.selecting && self.notice.is_none() {
-            self.notice=Some("Arrastra un rectángulo sobre la ecuación o el área que quieras enviar. Escape cancela.".into());
+            self.notice = Some(
+                "Arrastra un rectángulo sobre la ecuación o el área que quieras enviar. Escape cancela."
+                    .into(),
+            );
         }
     }
+
     pub(super) fn capture_for_extension(
         &mut self,
         page: usize,
@@ -783,6 +994,7 @@ impl ReaderApp {
         self.extensions.selected = Some((identity, page, bounds));
         self.extensions.capture_error = None;
         self.extensions.capture = None;
+        self.extensions.capture_preview = None;
         self.notice = None;
         self.extensions.selecting = false;
         self.extensions.drag = None;
@@ -806,8 +1018,10 @@ impl ReaderApp {
         }
         ctx.request_repaint();
     }
+
     pub(super) fn accept_extension_capture(
         &mut self,
+        ctx: &egui::Context,
         id: DocumentId,
         token: u64,
         result: Result<SelectionCapture, ReaderError>,
@@ -823,12 +1037,30 @@ impl ReaderApp {
         self.extensions.pending = None;
         match result {
             Ok(capture) => {
+                self.extensions.capture_preview = (!capture.png.is_empty())
+                    .then(|| super::snapshot::decode_png_rgba(&capture.png).ok())
+                    .flatten()
+                    .map(|(width, height, rgba)| {
+                        let image = egui::ColorImage::from_rgba_unmultiplied(
+                            [width as usize, height as usize],
+                            &rgba,
+                        );
+                        ctx.load_texture(
+                            format!("ext-capture-preview-{token}"),
+                            image,
+                            egui::TextureOptions::LINEAR,
+                        )
+                    });
                 self.extensions.capture = Some(capture);
                 self.extensions.focus_command = true;
             }
-            Err(error) => self.extensions.capture_error = Some(error.to_string()),
+            Err(error) => {
+                self.extensions.capture_preview = None;
+                self.extensions.capture_error = Some(error.to_string());
+            }
         }
     }
+
     pub(super) fn extension_text_selection(&mut self, ctx: &egui::Context) {
         let Some(tab) = self.tabs.get(self.active) else {
             return;
@@ -868,6 +1100,7 @@ impl ReaderApp {
             self.capture_for_extension(selection.page, bounds, ctx);
         }
     }
+
     pub(super) fn extension_page_interaction(
         &mut self,
         ui: &egui::Ui,
@@ -879,6 +1112,7 @@ impl ReaderApp {
         if !self.extensions.selecting {
             return false;
         }
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
         let id = self.tabs[self.active].reader.id;
         if response.drag_started_by(egui::PointerButton::Primary)
             && let Some(start) = ui.input(|i| i.pointer.press_origin())
@@ -891,39 +1125,20 @@ impl ReaderApp {
             && let Some(end) = ui.input(|i| i.pointer.interact_pos())
         {
             let rect_selection = Rect::from_two_pos(rect.clamp(start), rect.clamp(end));
-            ui.painter().rect_stroke(
-                rect_selection,
-                0,
-                Stroke::new(2.0, Color32::from_rgb(70, 140, 240)),
-                StrokeKind::Inside,
-            );
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
+            super::snapshot::paint_crop_overlay(ui, rect, Some(rect_selection));
             if ui.input(|i| i.pointer.primary_released()) {
-                let normalize = |p: egui::Pos2| {
-                    let x = ((p.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
-                    let y = ((p.y - rect.top()) / rect.height()).clamp(0.0, 1.0);
-                    match rotation % 4 {
-                        1 => (y, 1.0 - x),
-                        2 => (1.0 - x, 1.0 - y),
-                        3 => (1.0 - y, x),
-                        _ => (x, y),
-                    }
-                };
-                let (a, b) = (normalize(rect_selection.min), normalize(rect_selection.max));
                 if rect_selection.width() >= 4.0 && rect_selection.height() >= 4.0 {
-                    self.capture_for_extension(
-                        page,
-                        Bounds {
-                            left: a.0.min(b.0),
-                            top: a.1.min(b.1),
-                            right: a.0.max(b.0),
-                            bottom: a.1.max(b.1),
-                        },
-                        ui.ctx(),
-                    );
+                    let bounds =
+                        super::snapshot::normalized_crop_bounds(rect, rect_selection, rotation);
+                    self.capture_for_extension(page, bounds, ui.ctx());
                 } else {
                     self.extensions.drag = None;
                 }
+            }
+        } else {
+            super::snapshot::paint_crop_overlay(ui, rect, None);
+            if self.extensions.drag.is_some() && ui.input(|i| i.pointer.primary_released()) {
+                self.extensions.drag = None;
             }
         }
         true

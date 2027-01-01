@@ -57,6 +57,7 @@ Find,"Buscar texto","Ctrl/⌘ + F",true,"Funcional: búsqueda progresiva, límit
 FindNext,"Siguiente coincidencia","F3",true,"Funcional: búsqueda progresiva, límite 10000 coincidencias"
 FindPrevious,"Coincidencia anterior","Mayús + F3",true,"Funcional: búsqueda progresiva, límite 10000 coincidencias"
 Copy,"Copiar selección","Ctrl/⌘ + C",true,"Funcional: selección de texto con permisos PDF"
+Snapshot,"Recortar imagen del PDF","Ctrl/⌘ + Mayús + C",true,"Funcional: recorte nativo con vista previa, copia al portapapeles y PNG"
 SelectAll,"Seleccionar texto de la página","Ctrl/⌘ + A",true,"Funcional: selección de texto con permisos PDF"
 Highlight,"Resaltar selección","Ctrl/⌘ + Mayús + L",true,"Funcional: conectada al despachador; disponibilidad según contexto"
 Underline,"Subrayar selección","Ctrl/⌘ + Mayús + U",true,"Funcional: conectada al despachador; disponibilidad según contexto"

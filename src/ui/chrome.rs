@@ -101,6 +101,7 @@ impl ReaderApp {
                                     self.facing_button(ui);
                                     self.extensions.reader_controls(ui, false);
                                     for (label, choice) in [
+                                        ("Recorte", Action::Snapshot),
                                         ("Ajustar ancho", Action::FitWidth),
                                         ("Buscar", Action::Find),
                                         ("Panel", Action::ToggleSidebar),
@@ -108,7 +109,16 @@ impl ReaderApp {
                                         ("Extensiones", Action::Extensions),
                                         ("Salir · F11", Action::Fullscreen),
                                     ] {
-                                        if ui.button(label).clicked() {
+                                        if ui
+                                            .add_enabled(
+                                                self.enabled(choice),
+                                                egui::Button::new(label).selected(
+                                                    choice == Action::Snapshot
+                                                        && self.snapshot.active,
+                                                ),
+                                            )
+                                            .clicked()
+                                        {
                                             action = Some(choice);
                                         }
                                     }

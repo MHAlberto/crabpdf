@@ -1,8 +1,18 @@
+use super::extensions::{card, palette, pill, primary};
 use super::*;
 use crate::desktop::dialogs::PendingDialog;
 use crabpdf_application::formats::Format;
 use crabpdf_runtime::pdfium::editing::{EditPdfRequest, PdfEdit};
+use eframe::egui::{Color32, RichText};
 use std::sync::mpsc::{Receiver, TryRecvError};
+
+const WATERMARK_PRESETS: &[&str] = &["CONFIDENCIAL", "BORRADOR", "COPIA", "SOLO LECTURA"];
+
+const ALIGN_GRID: [[(&str, [u8; 2]); 3]; 3] = [
+    [("↖", [12, 10]), ("↑", [50, 10]), ("↗", [88, 10])],
+    [("←", [12, 50]), ("•", [50, 50]), ("→", [88, 50])],
+    [("↙", [12, 90]), ("↓", [50, 90]), ("↘", [88, 90])],
+];
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Tool {
@@ -75,9 +85,9 @@ impl PdfEditor {
     fn select(&mut self, tool: Tool) {
         self.tool = tool;
         (self.position, self.size) = match tool {
-            Tool::Signature | Tool::Image => ([90, 88], 150.0),
-            Tool::Typed => ([90, 88], 23.0),
-            Tool::Text => ([8, 10], 14.0),
+            Tool::Signature | Tool::Image => ([88, 90], 150.0),
+            Tool::Typed => ([88, 90], 23.0),
+            Tool::Text => ([12, 10], 14.0),
             Tool::Numbers => ([50, 96], 11.0),
             Tool::Watermark => ([50, 50], 36.0),
         };
@@ -135,9 +145,10 @@ impl PdfEditor {
     }
 
     fn signature(&mut self, ui: &mut egui::Ui) {
+        let colors = palette(ui);
         let width = ui.available_width().clamp(120.0, 420.0);
         let (rect, response) =
-            ui.allocate_exact_size(egui::vec2(width, width * 0.40), egui::Sense::drag());
+            ui.allocate_exact_size(egui::vec2(width, width * 0.42), egui::Sense::drag());
         if response.drag_started() {
             self.drawing =
                 self.strokes.len() < 32 && self.strokes.iter().map(Vec::len).sum::<usize>() < 4096;
@@ -166,22 +177,29 @@ impl PdfEditor {
             self.drawing = false;
             self.strokes.retain(|stroke| stroke.len() > 1);
         }
-        let palette = ui.visuals();
+        let visuals = ui.visuals();
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 6, palette.extreme_bg_color);
+        painter.rect_filled(rect, 6, visuals.extreme_bg_color);
         painter.rect_stroke(
             rect,
             6,
-            palette.widgets.inactive.bg_stroke,
+            visuals.widgets.inactive.bg_stroke,
             egui::StrokeKind::Inside,
+        );
+        // Subtle baseline guide for cleaner handwriting.
+        let guide_y = rect.top() + rect.height() * 0.74;
+        painter.hline(
+            (rect.left() + 14.0)..=(rect.right() - 14.0),
+            guide_y,
+            egui::Stroke::new(1.0, colors.border.gamma_multiply(0.6)),
         );
         if self.strokes.is_empty() {
             painter.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 "Dibuja tu firma aquí",
-                egui::FontId::proportional(14.0),
-                palette.weak_text_color(),
+                egui::FontId::proportional(13.5),
+                visuals.weak_text_color(),
             );
         }
         for stroke in &self.strokes {
@@ -197,26 +215,37 @@ impl PdfEditor {
                     .collect::<Vec<_>>();
                 painter.add(egui::Shape::line(
                     points,
-                    egui::Stroke::new(2.0, palette.text_color()),
+                    egui::Stroke::new(2.0, visuals.text_color()),
                 ));
             }
         }
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
             if ui
                 .add_enabled(
                     !self.strokes.is_empty(),
-                    egui::Button::new("Deshacer trazo"),
+                    egui::Button::new("Deshacer").small(),
                 )
                 .clicked()
             {
                 self.strokes.pop();
             }
             if ui
-                .add_enabled(!self.strokes.is_empty(), egui::Button::new("Limpiar firma"))
+                .add_enabled(
+                    !self.strokes.is_empty(),
+                    egui::Button::new("Limpiar").small(),
+                )
                 .clicked()
             {
                 self.strokes.clear();
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    RichText::new(format!("{} trazos", self.strokes.len()))
+                        .small()
+                        .color(colors.muted),
+                );
+            });
         });
     }
 
@@ -300,42 +329,63 @@ impl ReaderApp {
             return;
         }
         self.bind_pdf_editor();
-        let count = self
+        let active_doc = self
             .tabs
             .iter()
             .find(|tab| Some(tab.reader.id) == self.pdf_editor.document)
             .and_then(|tab| tab.reader.state.document.as_ref())
-            .map(|doc| doc.info.page_count)
-            .unwrap_or_default();
+            .map(|doc| (doc.info.page_count, doc.page));
+        let count = active_doc.map_or(0, |(pages, _)| pages);
+        let viewer_page = active_doc.map(|(_, page)| page);
         let editor = &mut self.pdf_editor;
         let mut open_copy = None;
+        let mut reveal_copy = None;
         self.extensions
             .office_dock(parent, &self.app_paths.data, |ui| {
+                let colors = palette(ui);
                 if let Some(error) = &editor.error {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
+                    card(ui, |ui| {
+                        ui.colored_label(ui.visuals().error_fg_color, error);
+                    });
+                    ui.add_space(6.0);
                 }
                 if let Some(path) = &editor.done {
-                    ui.horizontal_wrapped(|ui| {
+                    card(ui, |ui| {
                         let name = path.file_name().unwrap_or_default().to_string_lossy();
-                        ui.label(format!("Copia guardada · {name}"));
-                        if ui.button("Abrir copia").clicked() {
-                            open_copy = Some(path.clone());
-                        }
+                        ui.label(
+                            RichText::new(format!("Copia guardada · {name}"))
+                                .strong()
+                                .color(Color32::from_rgb(64, 174, 114)),
+                        );
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if primary(ui, true, "Abrir copia").clicked() {
+                                open_copy = Some(path.clone());
+                            }
+                            if ui.button("Mostrar en carpeta").clicked() {
+                                reveal_copy = Some(path.clone());
+                            }
+                        });
                     });
+                    ui.add_space(6.0);
                 }
                 if editor.job.is_some() || editor.picker.is_some() {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(if editor.job.is_some() {
-                            "Guardando la copia…"
-                        } else {
-                            "Esperando el selector de archivos…"
+                    card(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(if editor.job.is_some() {
+                                "Guardando la copia…"
+                            } else {
+                                "Esperando el selector de archivos…"
+                            });
                         });
                     });
                     return;
                 }
                 let Some(id) = editor.document.filter(|_| count > 0) else {
-                    ui.label("Abre un PDF y vuelve a elegir Editar y firmar.");
+                    card(ui, |ui| {
+                        ui.label("Abre un archivo PDF para editarlo o añadir una firma visual.");
+                    });
                     return;
                 };
                 let title = editor
@@ -343,26 +393,57 @@ impl ReaderApp {
                     .as_deref()
                     .and_then(std::path::Path::file_name)
                     .unwrap_or_default()
-                    .to_string_lossy();
-                ui.label(egui::RichText::new(title).strong());
-                ui.horizontal_wrapped(|ui| {
-                    for (tool, label) in Tool::ITEMS {
-                        if ui.selectable_label(editor.tool == tool, label).clicked()
-                            && tool != editor.tool
-                        {
-                            editor.select(tool);
+                    .to_string_lossy()
+                    .into_owned();
+
+                // Tool selection card
+                card(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(title).strong());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            pill(ui, &format!("{count} pág."), colors.muted);
+                        });
+                    });
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("Elemento a insertar")
+                            .small()
+                            .color(colors.muted),
+                    );
+                    ui.horizontal_wrapped(|ui| {
+                        for (tool, label) in Tool::ITEMS {
+                            if ui.selectable_label(editor.tool == tool, label).clicked()
+                                && tool != editor.tool
+                            {
+                                editor.select(tool);
+                            }
                         }
-                    }
+                    });
                 });
-                ui.separator();
-                match editor.tool {
+
+                ui.add_space(6.0);
+                // Content card
+                card(ui, |ui| match editor.tool {
                     Tool::Signature => {
-                        ui.weak("Firma visual. La copia carece de un certificado digital.");
+                        ui.label(
+                            RichText::new(
+                                "Firma visual manuscrita (sin certificado criptográfico).",
+                            )
+                            .small()
+                            .color(colors.muted),
+                        );
+                        ui.add_space(4.0);
                         editor.signature(ui);
                     }
                     Tool::Typed | Tool::Text | Tool::Watermark => {
                         if editor.tool == Tool::Typed {
-                            ui.weak("Firma visual. La copia carece de un certificado digital.");
+                            ui.label(
+                                RichText::new(
+                                    "Firma tipográfica visual (sin certificado criptográfico).",
+                                )
+                                .small()
+                                .color(colors.muted),
+                            );
                         }
                         let hint = match editor.tool {
                             Tool::Typed => "Nombre para la firma visual",
@@ -372,63 +453,149 @@ impl ReaderApp {
                         ui.add(
                             egui::TextEdit::singleline(&mut editor.text)
                                 .hint_text(hint)
+                                .desired_width(ui.available_width())
                                 .char_limit(160),
                         );
+                        if editor.tool == Tool::Watermark {
+                            ui.add_space(4.0);
+                            ui.horizontal_wrapped(|ui| {
+                                for &preset in WATERMARK_PRESETS {
+                                    if ui
+                                        .add(
+                                            egui::Button::new(RichText::new(preset).small())
+                                                .selected(editor.text == preset),
+                                        )
+                                        .clicked()
+                                    {
+                                        editor.text = preset.to_owned();
+                                    }
+                                }
+                            });
+                        }
                     }
                     Tool::Image => {
-                        if ui.button("Elegir PNG o JPEG…").clicked() {
-                            editor.picker = Some(Picker::Image(PendingDialog::editor_image(id)));
-                        }
+                        ui.horizontal_wrapped(|ui| {
+                            if primary(ui, true, "Elegir PNG o JPEG…").clicked() {
+                                editor.picker =
+                                    Some(Picker::Image(PendingDialog::editor_image(id)));
+                            }
+                            if editor.image.is_some() && ui.small_button("Quitar").clicked() {
+                                editor.image = None;
+                            }
+                        });
                         if let Some(path) = &editor.image {
-                            ui.weak(path.file_name().unwrap_or_default().to_string_lossy());
+                            ui.label(
+                                RichText::new(
+                                    path.file_name().unwrap_or_default().to_string_lossy(),
+                                )
+                                .small()
+                                .color(colors.accent),
+                            );
                         }
                     }
                     Tool::Numbers => {
-                        ui.label("Agrega el número físico de cada página.");
+                        ui.label("Agrega el número físico correlativo a cada página del PDF.");
                     }
-                }
-                ui.add_space(4.0);
-                if editor.tool.all_pages() {
-                    ui.weak(format!("Se aplicará a las {count} páginas."));
-                } else {
-                    editor.page = editor.page.min(count - 1);
-                    let mut one_based = editor.page + 1;
+                });
+
+                ui.add_space(6.0);
+                // Placement and size card
+                card(ui, |ui| {
+                    ui.label(RichText::new("Posición y tamaño").small().strong());
+                    ui.add_space(4.0);
+                    if editor.tool.all_pages() {
+                        pill(ui, &format!("Todas las páginas ({count})"), colors.accent);
+                    } else {
+                        editor.page = editor.page.min(count - 1);
+                        let mut one_based = editor.page + 1;
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label("Página");
+                            ui.add(egui::DragValue::new(&mut one_based).range(1..=count));
+                            ui.label(
+                                RichText::new(format!("de {count}"))
+                                    .small()
+                                    .color(colors.muted),
+                            );
+                            if let Some(current_page) = viewer_page
+                                && current_page != editor.page
+                                && ui.small_button("Usar actual").clicked()
+                            {
+                                one_based = current_page + 1;
+                            }
+                        });
+                        editor.page = one_based - 1;
+                    }
+
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new("Alineación rápida")
+                            .small()
+                            .color(colors.muted),
+                    );
                     ui.horizontal(|ui| {
-                        ui.label("Página");
-                        ui.add(egui::DragValue::new(&mut one_based).range(1..=count));
-                        ui.weak(format!("de {count}"));
+                        ui.vertical(|ui| {
+                            for row in ALIGN_GRID {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing = egui::vec2(3.0, 3.0);
+                                    for (arrow, pos) in row {
+                                        let active = editor.position == pos;
+                                        if ui
+                                            .add_sized(
+                                                [26.0, 22.0],
+                                                egui::Button::new(arrow).selected(active),
+                                            )
+                                            .on_hover_text(format!("{} % × {} %", pos[0], pos[1]))
+                                            .clicked()
+                                        {
+                                            editor.position = pos;
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                        ui.add_space(6.0);
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new("Ajuste fino").small().color(colors.muted));
+                            ui.add(
+                                egui::Slider::new(&mut editor.position[0], 0..=100)
+                                    .text("X")
+                                    .suffix(" %"),
+                            );
+                            ui.add(
+                                egui::Slider::new(&mut editor.position[1], 0..=100)
+                                    .text("Y")
+                                    .suffix(" %"),
+                            );
+                        });
                     });
-                    editor.page = one_based - 1;
-                }
-                ui.add(
-                    egui::Slider::new(&mut editor.position[0], 0..=100)
-                        .text("Horizontal")
-                        .suffix(" %"),
-                );
-                ui.add(
-                    egui::Slider::new(&mut editor.position[1], 0..=100)
-                        .text("Vertical")
-                        .suffix(" %"),
-                );
-                ui.weak("0 % sitúa el elemento arriba o a la izquierda.");
-                let width = editor.tool.uses_width();
-                ui.add(
-                    egui::Slider::new(
-                        &mut editor.size,
-                        if width { 48.0..=360.0 } else { 8.0..=72.0 },
-                    )
-                    .text(if width { "Ancho" } else { "Tamaño de texto" })
-                    .suffix(" pt"),
-                );
-                ui.separator();
-                ui.horizontal_wrapped(|ui| {
-                    ui.weak("El archivo original se conserva.");
-                    if ui
-                        .add_enabled(
-                            editor.ready() && editor.picker.is_none(),
-                            egui::Button::new("Guardar copia PDF…"),
+
+                    ui.add_space(4.0);
+                    let width = editor.tool.uses_width();
+                    ui.add(
+                        egui::Slider::new(
+                            &mut editor.size,
+                            if width { 48.0..=360.0 } else { 8.0..=72.0 },
                         )
-                        .clicked()
+                        .text(if width { "Ancho" } else { "Tamaño" })
+                        .suffix(" pt"),
+                    );
+                });
+
+                ui.add_space(6.0);
+                // Export card
+                card(ui, |ui| {
+                    ui.label(
+                        RichText::new("El archivo original se conserva intacto.")
+                            .small()
+                            .color(colors.muted),
+                    );
+                    ui.add_space(4.0);
+                    if primary(
+                        ui,
+                        editor.ready() && editor.picker.is_none(),
+                        "Guardar copia PDF…",
+                    )
+                    .clicked()
                         && let Some(operation) = editor.operation()
                     {
                         let stem = editor
@@ -449,6 +616,9 @@ impl ReaderApp {
             });
         if let Some(path) = open_copy {
             self.open_path(path);
+        }
+        if let Some(path) = reveal_copy {
+            let _ = crate::desktop::shell::reveal(&path);
         }
     }
 }

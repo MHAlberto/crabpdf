@@ -538,7 +538,13 @@ impl ReaderApp {
                                 pan -= ui.input(|i| i.pointer.delta());
                             }
                             response.surrender_focus();
-                            let extension_interaction = self.extension_page_interaction(
+                            let crop_interaction = self.snapshot_page_interaction(
+                                ui,
+                                &response,
+                                rect,
+                                placement.page,
+                                spec.rotation,
+                            ) || self.extension_page_interaction(
                                 ui,
                                 &response,
                                 rect,
@@ -558,7 +564,7 @@ impl ReaderApp {
                                     distance = squared;
                                 }
                             }
-                            if !extension_interaction
+                            if !crop_interaction
                                 && response.drag_started_by(egui::PointerButton::Primary)
                                 && let Some(start) = ui.input(|i| i.pointer.press_origin())
                             {
@@ -571,7 +577,7 @@ impl ReaderApp {
                                     )));
                             }
                             let mut context_uri = None;
-                            if !extension_interaction
+                            if !crop_interaction
                                 && let Some(content) = self.need_content(id, placement.page)
                             {
                                 if let Some(pos) = ui.input(|i| i.pointer.hover_pos())
@@ -621,6 +627,7 @@ impl ReaderApp {
                                 ui.separator();
                                 for action in [
                                     Action::Copy,
+                                    Action::Snapshot,
                                     Action::NotebookQuote,
                                     Action::ExtensionSelection,
                                     Action::Extensions,

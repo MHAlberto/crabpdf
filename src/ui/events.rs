@@ -273,7 +273,11 @@ impl ReaderApp {
                     }
                 }
                 WorkerEvent::Captured(id, token, result) => {
-                    self.accept_extension_capture(id, token, result)
+                    if self.snapshot.owns_token(token) {
+                        self.accept_snapshot_capture(ctx, id, token, result);
+                    } else {
+                        self.accept_extension_capture(ctx, id, token, result);
+                    }
                 }
                 WorkerEvent::Searched {
                     id,

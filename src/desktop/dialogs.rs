@@ -118,6 +118,18 @@ impl PendingDialog {
         }
     }
 
+    pub fn snapshot_png(id: DocumentId, name: String) -> Self {
+        let future = rfd::AsyncFileDialog::new()
+            .set_title("Guardar captura como PNG")
+            .add_filter("Imagen PNG", &["png"])
+            .set_file_name(name)
+            .save_file();
+        Self {
+            document: Some(id),
+            future: Box::pin(async move { future.await.map(|file| vec![file]) }),
+        }
+    }
+
     pub fn markdown(id: DocumentId, name: String) -> Self {
         let future = rfd::AsyncFileDialog::new()
             .set_title("Exportar cuaderno")

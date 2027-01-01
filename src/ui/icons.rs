@@ -11,6 +11,7 @@ pub enum Icon {
     FitWidth,
     Theme,
     Sidebar,
+    Snapshot,
     Document,
 }
 
@@ -74,6 +75,14 @@ pub fn paint(ui: &Ui, icon: Icon, rect: Rect, color: Color32) {
         Icon::Sidebar => {
             p.rect_stroke(rect, 2, stroke, StrokeKind::Inside);
             line((0.35, 0.0), (0.35, 1.0));
+        }
+        Icon::Snapshot => {
+            // Crop brackets + center camera lens dot.
+            line((0.22, 0.05), (0.22, 0.78));
+            line((0.22, 0.78), (0.95, 0.78));
+            line((0.05, 0.22), (0.78, 0.22));
+            line((0.78, 0.22), (0.78, 0.95));
+            p.circle_stroke(rect.center(), rect.width() * 0.14, stroke);
         }
         Icon::FitWidth => {
             line((0.0, 0.1), (0.0, 0.9));

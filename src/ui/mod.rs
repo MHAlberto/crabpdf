@@ -19,6 +19,7 @@ mod raster;
 mod requests;
 mod selection_geometry;
 mod session;
+mod snapshot;
 mod storage;
 mod tab_view;
 mod text_selection;
@@ -133,6 +134,7 @@ pub struct ReaderApp {
     notebook: notebook::NotebookPanel,
     collections: collections::Collections,
     printing: printing::PrintDialog,
+    snapshot: snapshot::SnapshotTool,
     pdf_editor: pdf_editor::PdfEditor,
     pdf_organizer: pdf_organizer::PdfOrganizer,
     notice: Option<String>,
@@ -359,6 +361,7 @@ impl ReaderApp {
             notebook: notebook::NotebookPanel::default(),
             collections: collections::Collections::default(),
             printing: printing::PrintDialog::default(),
+            snapshot: snapshot::SnapshotTool::default(),
             pdf_editor: pdf_editor::PdfEditor::default(),
             pdf_organizer: pdf_organizer::PdfOrganizer::default(),
             notice: None,
@@ -586,6 +589,7 @@ impl eframe::App for ReaderApp {
         self.poll_worker(ctx);
         self.poll_tab_move(ctx);
         self.updates.poll(ctx);
+        self.snapshot.poll(ctx);
         self.poll_extensions(ctx);
         if self.presentation && self.state().document.is_none() {
             self.leave_presentation(ctx);
@@ -741,6 +745,7 @@ impl eframe::App for ReaderApp {
         self.dialogs(ui.ctx());
         self.show_collections(ui.ctx());
         self.show_printing(ui.ctx());
+        self.show_snapshot_ui(ui.ctx());
         self.updates.show(ui.ctx());
         self.extensions.show(ui.ctx(), &self.app_paths.data);
         if std::mem::take(&mut self.extensions.current_page_requested)

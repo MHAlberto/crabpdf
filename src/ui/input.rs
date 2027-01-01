@@ -167,6 +167,9 @@ impl ReaderApp {
             if self.tab_drag.take().is_some() {
                 return;
             }
+            if self.snapshot.cancel() {
+                return;
+            }
             if self.extensions.cancel_selection() {
                 return;
             }
@@ -223,6 +226,7 @@ impl ReaderApp {
             || self.properties_open
             || self.settings_open
             || self.extensions.open
+            || self.snapshot.is_modal_open()
             || self.printing.open
             || self.collections.open
             || self
@@ -271,6 +275,11 @@ impl ReaderApp {
                 egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
                 egui::Key::J,
                 Action::Notebook,
+            ),
+            (
+                egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                egui::Key::C,
+                Action::Snapshot,
             ),
             (egui::Modifiers::COMMAND, egui::Key::F, Action::Find),
             (

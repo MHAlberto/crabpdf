@@ -74,7 +74,12 @@ jobs:
         with:
           cache-on-failure: true
       - name: Install optional system decoders for package tests
-        run: brew install djvulibre sevenzip
+        run: |
+          brew install djvulibre sevenzip
+          deps=$(brew deps --installed djvulibre sevenzip || true)
+          if [[ -n "$deps" ]]; then
+            brew upgrade $deps || true
+          fi
       - name: Prepare verified PDFium
         shell: pwsh
         env:

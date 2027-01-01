@@ -225,6 +225,7 @@ impl ReaderApp {
                         Action::FindPrevious,
                         Action::SelectAll,
                         Action::Copy,
+                        Action::Snapshot,
                         Action::NotebookQuote,
                         Action::ExtensionSelection,
                         Action::Highlight,
@@ -380,6 +381,17 @@ impl ReaderApp {
                         self.execute(Action::VerticalReading, ui.ctx());
                     }
                     self.facing_button(ui);
+                    if icons::button(
+                        ui,
+                        Icon::Snapshot,
+                        "Recortar imagen del PDF · Ctrl/⌘ + Mayús + C",
+                        self.enabled(Action::Snapshot),
+                        self.snapshot.active,
+                    )
+                    .clicked()
+                    {
+                        self.execute(Action::Snapshot, ui.ctx());
+                    }
                     let marks = ui
                         .add_enabled_ui(count > 0, |ui| {
                             ui.menu_button("Marcas", |ui| {

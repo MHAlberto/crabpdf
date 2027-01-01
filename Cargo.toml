@@ -1,6 +1,6 @@
 [package]
 name = "crabpdf"
-version = "0.9.2"
+version = "0.9.3"
 edition = "2024"
 rust-version = "1.96"
 description = "Un lector PDF de escritorio local, ligero y multiplataforma"
@@ -28,6 +28,8 @@ getrandom = "=0.4.3"
 process-wrap = { version = "=10.0.1", default-features = false, features = ["std", "process-group", "job-object", "creation-flags"] }
 sha2 = "=0.10.9"
 zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+arboard = { version = "=3.6.1", default-features = false, features = ["image-data"] }
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "ico", "tga"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "=0.55.0"
@@ -37,7 +39,6 @@ winprint = { version = "=0.4.0", default-features = false }
 [dev-dependencies]
 crc32fast = "=1.5.2"
 pdfium-render = { version = "=0.9.4", default-features = false, features = ["pdfium_7881", "thread_safe"] }
-image = { version = "0.25", default-features = false, features = ["png", "bmp", "ico", "tga"] }
 
 [profile.release]
 opt-level = 3

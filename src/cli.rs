@@ -3,7 +3,7 @@ use crabpdf_core::layout::LayoutMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub const HELP: &str = "CrabPDF — lector local de documentos\n\nUso: crabpdf [opciones] [documento.pdf ...]\n\n--page N              Página inicial (desde 1)\n--zoom P              Porcentaje 8–6400, fit-page, fit-width o fit-height\n--view MODE           single, facing o book\n--continuous          Desplazamiento continuo\n--manga               Lectura de derecha a izquierda\n--rotate DEG          0, 90, 180 o 270 grados\n--search TEXT         Buscar al abrir el documento\n--colors MODE         original, inverted o grayscale\n--position JSON       Ancla de lectura versionada\n--fullscreen          Pantalla completa\n--presentation        Presentación\n--config PATH         Archivo de preferencias TOML\n--new-window          Abrir una ventana independiente\n--help                Mostrar esta ayuda\n--version             Mostrar la versión\n--                    Fin de opciones\n\nTambién se aceptan -page, -zoom, -view, -search, -fullscreen y -presentation.\nLos parámetros todavía no implementados producen un error explícito.";
+pub const HELP: &str = "CrabPDF — lector local de documentos\n\nUso: crabpdf [opciones] [documento.pdf ...]\n\n--page N                  Página inicial (desde 1)\n--zoom P                  Porcentaje 8–6400, fit-page, fit-width o fit-height\n--view MODE               single, facing o book\n--continuous              Desplazamiento continuo\n--manga                   Lectura de derecha a izquierda\n--rotate DEG              0, 90, 180 o 270 grados\n--search TEXT             Buscar al abrir el documento\n--colors MODE             original, inverted o grayscale\n--position JSON           Ancla de lectura versionada\n--fullscreen              Pantalla completa\n--presentation            Presentación\n--print-to PRINTER        Imprimir en la impresora indicada y salir\n--print-to-default        Imprimir en la impresora predeterminada y salir\n--print-settings OPTS     Opciones de impresión (ej. 1-3,odd,fit,duplex,2x,dpi=600,nup=4)\n--config PATH             Archivo de preferencias TOML\n--new-window              Abrir una ventana independiente\n--help                    Mostrar esta ayuda\n--version                 Mostrar la versión\n--                        Fin de opciones\n\nTambién se aceptan -page, -zoom, -view, -search, -fullscreen, -presentation, -print-to, -print-to-default y -print-settings.\nLos parámetros todavía no implementados producen un error explícito.";
 
 #[cfg(target_os = "linux")]
 pub const INTEGRATION_HELP: &str = "\n\nIntegración con el sistema para paquetes TAR (sin otros argumentos)\n--register-integration  Registrar CrabPDF para el usuario en XDG\n--remove-integration    Retirar el registro de esta copia";
@@ -22,6 +22,13 @@ pub enum Invocation {
     Run(LaunchOptions),
     Help,
     Version,
+    PrintWorker,
+    Print {
+        files: Vec<PathBuf>,
+        printer: Option<String>,
+        settings: Option<String>,
+        config: Option<PathBuf>,
+    },
     #[cfg(target_os = "linux")]
     Integration {
         register: bool,
@@ -30,11 +37,17 @@ pub enum Invocation {
 
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Invocation, String> {
     let mut options = LaunchOptions::default();
-    let args = args.into_iter();
-    #[cfg(target_os = "linux")]
-    let mut args = args.peekable();
-    #[cfg(not(target_os = "linux"))]
-    let mut args = args;
+    let mut print_mode = false;
+    let mut print_printer: Option<String> = None;
+    let mut print_settings: Option<String> = None;
+    let mut args = args.into_iter().peekable();
+    if args.peek().and_then(|arg| arg.to_str()) == Some("--print-worker") {
+        args.next();
+        if args.next().is_some() {
+            return Err("El modo interno --print-worker no admite argumentos adicionales.".into());
+        }
+        return Ok(Invocation::PrintWorker);
+    }
     #[cfg(target_os = "linux")]
     if let Some(register) = match args.peek().and_then(|arg| arg.to_str()) {
         Some("--register-integration") => Some(true),
@@ -166,12 +179,53 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Invocation, Str
             "fullscreen" => options.fullscreen = true,
             "presentation" => options.presentation = true,
             "new-window" => options.new_window = true,
+            "print-to-default" => {
+                print_mode = true;
+                print_printer = None;
+            }
+            "print-to" => {
+                print_mode = true;
+                let name = value()?
+                    .into_string()
+                    .map_err(|_| "El nombre de la impresora no es Unicode válido.")?;
+                if name.trim().is_empty() {
+                    return Err("Indica el nombre de la impresora en --print-to.".into());
+                }
+                print_printer = Some(name);
+            }
+            "print-settings" => {
+                let raw = value()?
+                    .into_string()
+                    .map_err(|_| "Las opciones de impresión no son Unicode válido.")?;
+                print_settings = Some(raw);
+            }
             _ => {
                 return Err(format!(
                     "Opción desconocida o todavía no implementada: {text}. Usa --help."
                 ));
             }
         }
+    }
+    if print_mode {
+        if options.files.is_empty() {
+            return Err(
+                "Indica al menos un documento para imprimir con --print-to o --print-to-default."
+                    .into(),
+            );
+        }
+        if let Some(ref raw) = print_settings {
+            let mut probe = crabpdf_application::printing::PrintSettings::default();
+            crabpdf_application::printing::parse_cli_print_settings(raw, &mut probe)?;
+        }
+        return Ok(Invocation::Print {
+            files: options.files,
+            printer: print_printer,
+            settings: print_settings,
+            config: options.config,
+        });
+    }
+    if print_settings.is_some() {
+        return Err("Usa --print-settings junto con --print-to o --print-to-default.".into());
     }
     Ok(Invocation::Run(options))
 }
@@ -253,8 +307,39 @@ mod tests {
             &["--rotate", "45"],
             &["--page"],
             &["--print-to-default"],
+            &["--print-settings", "fit", "doc.pdf"],
+            &["--unknown-flag"],
         ] {
-            assert!(parse(arguments(args)).is_err());
+            assert!(parse(arguments(args)).is_err(), "{args:?}");
         }
+    }
+
+    #[test]
+    fn parses_cli_printing_and_worker_invocations() {
+        assert!(matches!(
+            parse(arguments(&["--print-worker"])),
+            Ok(Invocation::PrintWorker)
+        ));
+        assert!(parse(arguments(&["--print-worker", "extra"])).is_err());
+
+        let Invocation::Print {
+            files,
+            printer,
+            settings,
+            ..
+        } = parse(arguments(&[
+            "-print-to",
+            "Office Laser",
+            "-print-settings",
+            "1-3,odd,duplex,2x",
+            "libro.pdf",
+        ]))
+        .unwrap()
+        else {
+            panic!("expected Invocation::Print")
+        };
+        assert_eq!(files, vec![PathBuf::from("libro.pdf")]);
+        assert_eq!(printer.as_deref(), Some("Office Laser"));
+        assert_eq!(settings.as_deref(), Some("1-3,odd,duplex,2x"));
     }
 }

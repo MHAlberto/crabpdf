@@ -9,7 +9,7 @@ pub mod integration;
 pub mod shell;
 pub mod updates;
 
-pub(crate) mod printing;
+pub mod printing;
 
 #[cfg(any(windows, unix))]
 pub mod instance;

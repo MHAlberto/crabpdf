@@ -95,6 +95,10 @@ impl PendingDialog {
         Self::pdf_destination(id, name, "Guardar PDF editado")
     }
 
+    pub fn print_to_pdf(id: DocumentId, name: String) -> Self {
+        Self::pdf_destination(id, name, "Guardar salida de impresión como PDF")
+    }
+
     fn pdf_destination(id: DocumentId, name: String, title: &str) -> Self {
         let future = rfd::AsyncFileDialog::new()
             .set_title(title)

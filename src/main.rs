@@ -24,6 +24,30 @@ fn main() -> eframe::Result {
             );
             return Ok(());
         }
+        Ok(Invocation::PrintWorker) => {
+            let code = crabpdf::desktop::printing::run_worker_process();
+            std::process::exit(code);
+        }
+        Ok(Invocation::Print {
+            files,
+            printer,
+            settings,
+            config,
+        }) => {
+            let paths = crabpdf_runtime::paths::AppPaths::from_environment(
+                config.or_else(crabpdf_runtime::paths::config_path),
+            );
+            if let Err(error) = crabpdf::desktop::printing::run_cli_print(
+                &files,
+                printer.as_deref(),
+                settings.as_deref(),
+                &paths.data,
+            ) {
+                information(&error, true);
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
         #[cfg(target_os = "linux")]
         Ok(Invocation::Integration { register }) => {
             if let Err(error) = crabpdf::desktop::integration::linux::change(register) {

@@ -6,115 +6,115 @@
       "id": "org.crabpdf.selection-info",
       "name": "Información de la selección",
       "description": "Ejemplo Rust que informa la imagen y el texto recibidos.",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "api_version": 1,
-      "host_version": ">=0.5.0, <0.9.0",
+      "host_version": ">=0.5.0, <0.10.0",
       "assets": [
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100001-0.1.4-x86_64-pc-windows-msvc.zip",
-          "bytes": 187261,
-          "sha256": "9fbf80723db6a90ad88f3b940049caaad1a71b52568d953928aa8a7f6aa5a790",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100001-0.1.5-x86_64-pc-windows-msvc.zip",
+          "bytes": 187259,
+          "sha256": "7442dba969f1ec00be782343ae6cabc03933e11314680309f7d16578fc502b68",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100001-0.1.4-i686-pc-windows-msvc.zip",
-          "bytes": 176029,
-          "sha256": "be4480a609ed796398a15e3d55498521e00e58403c91766c5cc20a97851af8f3",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100001-0.1.5-i686-pc-windows-msvc.zip",
+          "bytes": 176020,
+          "sha256": "19ab8ae3e714c52634bd29b88e136b00c1d0b57d989a4842b15788fddc860070",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100001-0.1.4-x86_64-unknown-linux-gnu.zip",
-          "bytes": 234165,
-          "sha256": "ed2c75e0b44b85ec7da9288d3e43edc85474d935a46b5c80363e5fd7b4dc24c1",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100001-0.1.5-x86_64-unknown-linux-gnu.zip",
+          "bytes": 234154,
+          "sha256": "69739e2a1d6a1b216d80533dfe066f48d2b766274c57144e8ecd9ff1419ee76f",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100001-0.1.4-aarch64-apple-darwin.zip",
-          "bytes": 218413,
-          "sha256": "938554bad27b738a1e197b0b20857dffdd2abea2a736e2ae96acc1e9b6ee4d15",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100001-0.1.5-aarch64-apple-darwin.zip",
+          "bytes": 218410,
+          "sha256": "0febefae24c7422c14d99f7717ef33b3d786e94a27ffe6133203096b6a0564bd",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100001-0.1.4-x86_64-apple-darwin.zip",
-          "bytes": 227389,
-          "sha256": "d81fa394f6bf94c76863ed2b1515c52644959bebcdbc6a37e322c15297087036",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100001-0.1.5-x86_64-apple-darwin.zip",
+          "bytes": 227381,
+          "sha256": "c16b6d41470b40ab7904d985dc09435e7dcf268e106aad7a049d709d58eb8664",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
     {
       "api_version": 1,
       "code": "100002",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "description": "Reconoce una ecuación del PDF y devuelve LaTeX. Descarga un modelo local de 179 MB desde su menú.",
       "id": "org.crabpdf.math-ocr",
       "name": "OCR de ecuaciones",
-      "host_version": ">=0.5.5, <0.9.0",
+      "host_version": ">=0.5.5, <0.10.0",
       "assets": [
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100002-0.1.5-x86_64-pc-windows-msvc.zip",
-          "bytes": 85865137,
-          "sha256": "000db0762f2d95f6a2013b2b3bc128c74b2aedc376e8318d995ec749c7c0423e",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100002-0.1.6-x86_64-pc-windows-msvc.zip",
+          "bytes": 88215717,
+          "sha256": "ffa971a443fa80ab3be94af7e945ffbabb09199ac5c8f46e207b69f8e330d2a1",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100002-0.1.5-x86_64-unknown-linux-gnu.zip",
-          "bytes": 131470010,
-          "sha256": "79636a4a8806e0ff482a020a730d7a8994db67a044d367eaf2b5547ad182673f",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100002-0.1.6-x86_64-unknown-linux-gnu.zip",
+          "bytes": 134560199,
+          "sha256": "2f6dd31cb91013f0f711d0dc21388360466f2f5c3c83af71fa699bad3f42f8c2",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
     {
       "api_version": 1,
       "code": "100003",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "description": "Reloj sobre el PDF con sesiones de 25 minutos, descansos de 5 minutos y avisos al terminar.",
       "id": "org.crabpdf.pomodoro",
       "name": "Pomodoro",
-      "host_version": ">=0.5.5, <0.9.0",
+      "host_version": ">=0.5.5, <0.10.0",
       "assets": [
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100003-0.1.3-x86_64-pc-windows-msvc.zip",
-          "bytes": 1075,
-          "sha256": "328f09cbe1ac6be09bf6977ae0a4ccf2931cbe9fff12abb59f78bebb77edec31",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100003-0.1.4-x86_64-pc-windows-msvc.zip",
+          "bytes": 1085,
+          "sha256": "10e590957e7c757ebd801915de71b19e07e27b9bbfa2efcbfac083417162373f",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100003-0.1.3-i686-pc-windows-msvc.zip",
-          "bytes": 1073,
-          "sha256": "08d3f320005127df6a716cbd703445ed696ee3f619d31dbd71ea33c9e2e64cb4",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100003-0.1.4-i686-pc-windows-msvc.zip",
+          "bytes": 1083,
+          "sha256": "518f78a7f63f7fc47f4adc3e298f66e72a778a70129be3b4d6e068345dd5c3ff",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100003-0.1.3-x86_64-unknown-linux-gnu.zip",
-          "bytes": 1075,
-          "sha256": "fdcc8ba9ee06d1b960b53e8defc1dde558c59d1d7d250897075ed7ff497737c3",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100003-0.1.4-x86_64-unknown-linux-gnu.zip",
+          "bytes": 1085,
+          "sha256": "78a048cfe6e5a8083aae6fd940171d0af07d9596db684836dd4b207bcc624efd",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100003-0.1.3-aarch64-apple-darwin.zip",
-          "bytes": 1070,
-          "sha256": "04557bf683b328fc58b97328121ad1a5e8ac1cecbd780805e40820dcb75cc633",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100003-0.1.4-aarch64-apple-darwin.zip",
+          "bytes": 1079,
+          "sha256": "2840c104a70124f2b3084e5fe76de6c4adcc25c36acdf7cbf0fb4cb3a8363005",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100003-0.1.3-x86_64-apple-darwin.zip",
-          "bytes": 1071,
-          "sha256": "abca4ec83e91c281b2142bec15d337505b0236fa9bfed3bb47314b0b7e2cfb15",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100003-0.1.4-x86_64-apple-darwin.zip",
+          "bytes": 1081,
+          "sha256": "828e24a80a8886d1c0fa8108a5cf1f7672775317a94287c5bc678b30cc4db5d1",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
@@ -123,44 +123,44 @@
       "id": "org.crabpdf.text-ocr",
       "name": "OCR de texto",
       "description": "Reconoce texto en español o inglés en una región escaneada. Requiere Tesseract instalado en el equipo.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api_version": 1,
-      "host_version": ">=0.7.0, <0.9.0",
+      "host_version": ">=0.7.0, <0.10.0",
       "assets": [
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100004-0.1.0-aarch64-apple-darwin.zip",
-          "bytes": 240113,
-          "sha256": "4b59b11726aed0ae7cdb5c9d8d9359651b2f104570a88d232ad8637115af11d7",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100004-0.1.1-aarch64-apple-darwin.zip",
+          "bytes": 240105,
+          "sha256": "d97a35e4d31be01ee802200ee6fc7a80fb59a570ac316090cd9fe16d0ed4177e",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100004-0.1.0-i686-pc-windows-msvc.zip",
-          "bytes": 215992,
-          "sha256": "671fd52c4e90a81e3be03bb2b6d9965b1c94dac810b538203bde8cfebf9d8296",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100004-0.1.1-i686-pc-windows-msvc.zip",
+          "bytes": 215990,
+          "sha256": "d89dfda766609a398dfbc15671c68b414fc28540e2d656adbe82c683452abe8a",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100004-0.1.0-x86_64-apple-darwin.zip",
-          "bytes": 251148,
-          "sha256": "f09886fdf09ff92b5423bed6abdd275ff899864e39cfb67eb7dc688eac23ad72",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100004-0.1.1-x86_64-apple-darwin.zip",
+          "bytes": 251138,
+          "sha256": "238d540dc3f38119078674388a670587b12cb075bc7b544d46d24b4a057965c9",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100004-0.1.0-x86_64-pc-windows-msvc.zip",
-          "bytes": 231612,
-          "sha256": "988bfeadf2d8ec9237bc845caf154fd8914e05432c57c2a918bdd6c52287681e",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100004-0.1.1-x86_64-pc-windows-msvc.zip",
+          "bytes": 231609,
+          "sha256": "6fbd9d9d1caa1e66d9a3fc7dc474f5886ed1e1b4a08e3f57a6caafb583ae2a37",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100004-0.1.0-x86_64-unknown-linux-gnu.zip",
-          "bytes": 260145,
-          "sha256": "a8eeb10bdd0bdf5d75bedad0430d8b293a960cc0f32e87a4e5a21f3b15202162",
-          "release_tag": "crabpdf-extension-packages-0.8"
+          "file": "crabpdf-ext-100004-0.1.1-x86_64-unknown-linux-gnu.zip",
+          "bytes": 260140,
+          "sha256": "c39fea466f8f7f4fd31a78eeef8081c8a1e3c852ec9917f784d7c4527c6c449b",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
@@ -169,44 +169,44 @@
       "id": "org.crabpdf.reading-stats",
       "name": "Estadísticas de lectura",
       "description": "Consulta tu tiempo de lectura, visitas a páginas y sesiones de enfoque completadas.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api_version": 1,
-      "host_version": ">=0.8.1, <0.9.0",
+      "host_version": ">=0.8.1, <0.10.0",
       "assets": [
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100005-0.1.0-aarch64-apple-darwin.zip",
-          "bytes": 1089,
-          "sha256": "528c2c1cba3cc7c0a0c651cad245206a743b98e963ab37f33feadfb959e2e307",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100005-0.1.1-aarch64-apple-darwin.zip",
+          "bytes": 1090,
+          "sha256": "3f478bf61fc04b01693fcf9cca49ac3952ce135fa2a18ebcc326f1133317db73",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100005-0.1.0-i686-pc-windows-msvc.zip",
-          "bytes": 1091,
-          "sha256": "23d436c14690f12fafb332c89a0c0c06e53eef06bdba512986ca0bf32e3c8ab6",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100005-0.1.1-i686-pc-windows-msvc.zip",
+          "bytes": 1093,
+          "sha256": "50c2610c26e62c1be08fd3b5b38a4789b36043d38cbc5e607bf33d1cbe109913",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100005-0.1.0-x86_64-apple-darwin.zip",
-          "bytes": 1089,
-          "sha256": "b7f16c206c4d58df1ee99fc7245d7d3f048c4bb5b3f3a315f1e3832bfda4d58c",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100005-0.1.1-x86_64-apple-darwin.zip",
+          "bytes": 1091,
+          "sha256": "86560789c6fba9fd080e22008cb2304d869f5f90078a60a76ba228c1d3b5d3a6",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100005-0.1.0-x86_64-pc-windows-msvc.zip",
-          "bytes": 1094,
-          "sha256": "8e087be93e99c79b520be8f766ec7e85bb33dea008823b1f0a22f4e9c9425207",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100005-0.1.1-x86_64-pc-windows-msvc.zip",
+          "bytes": 1095,
+          "sha256": "979775994e9ee05ed6e45461af3a5eb204249e8ae3525c0a2ed2cfe9dd7c54cd",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100005-0.1.0-x86_64-unknown-linux-gnu.zip",
-          "bytes": 1094,
-          "sha256": "6c59f4fab4752d648a6701d293dd9e883787624f29ba2182085a46acc5d76ec7",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100005-0.1.1-x86_64-unknown-linux-gnu.zip",
+          "bytes": 1095,
+          "sha256": "8df8c5deb34719586cb4ac3badb648ada96e003b6c5bf4567841eba58b26dedc",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
@@ -215,44 +215,44 @@
       "id": "org.crabpdf.reading-guide",
       "name": "Guía de lectura",
       "description": "Marca una franja ajustable para seguir líneas en el visor.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api_version": 1,
-      "host_version": ">=0.8.1, <0.9.0",
+      "host_version": ">=0.8.1, <0.10.0",
       "assets": [
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100006-0.1.0-aarch64-apple-darwin.zip",
-          "bytes": 1066,
-          "sha256": "3d5c37ef2ad138a757a3384e5866dfdd083cc5cdefdbde93625a8912b4fc1b92",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100006-0.1.1-aarch64-apple-darwin.zip",
+          "bytes": 1067,
+          "sha256": "832b765af26546dd6f4406b58f3a14bfda5379f58fb33e449417f3dea558aab4",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100006-0.1.0-i686-pc-windows-msvc.zip",
-          "bytes": 1069,
-          "sha256": "9b985482fb1edf2902c7580f31efa517078da7a20aa64997a98c82c5b57814a6",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100006-0.1.1-i686-pc-windows-msvc.zip",
+          "bytes": 1071,
+          "sha256": "4666487d04535c310b6efca111c29a0328cd7775546713915572c621a9496361",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100006-0.1.0-x86_64-apple-darwin.zip",
-          "bytes": 1066,
-          "sha256": "f0361575a6735b5bae962b8a6707b2772ff171b42e1af1ce9731bfb462b8de6b",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100006-0.1.1-x86_64-apple-darwin.zip",
+          "bytes": 1068,
+          "sha256": "2264c9f36b0827a1c192764a97d412376103cf6e710cd1df781e365d74e6894f",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100006-0.1.0-x86_64-pc-windows-msvc.zip",
-          "bytes": 1072,
-          "sha256": "62804c4d15b877b467785bf694f35682377753a64fee17a97434282668515930",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100006-0.1.1-x86_64-pc-windows-msvc.zip",
+          "bytes": 1073,
+          "sha256": "0092b9aa1038743ad985cc7abe11dd9a68f43992b6c70c3f56751c71f7bcdd83",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100006-0.1.0-x86_64-unknown-linux-gnu.zip",
-          "bytes": 1071,
-          "sha256": "a55d012c28aff91cecdce47fc2e05ccdc8ab2b16b947df4b1d4ff7a2a145220b",
-          "release_tag": "crabpdf-extension-packages-0.8.1"
+          "file": "crabpdf-ext-100006-0.1.1-x86_64-unknown-linux-gnu.zip",
+          "bytes": 1072,
+          "sha256": "36c3129e092056fed0a2ea7607112670ef18b327c82d01b2d0954433ac9d3779",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     }
@@ -263,44 +263,44 @@
       "id": "org.crabpdf.pdf-organizer",
       "name": "Organizar PDF",
       "description": "Extrae, quita y reordena páginas. Divide un PDF por rangos o combina varios documentos.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api_version": 1,
-      "host_version": ">=0.8.7, <0.9.0",
+      "host_version": ">=0.8.7, <0.10.0",
       "assets": [
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100007-0.1.0-aarch64-apple-darwin.zip",
-          "bytes": 1089,
-          "sha256": "1d19404ebafaa796064991db2c3568ad956006f24ce9c0cd6747680c811b7606",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100007-0.1.1-aarch64-apple-darwin.zip",
+          "bytes": 1090,
+          "sha256": "27d6ef5198f9525a53a052cf20fe78b9d5bbe0b6293afe2fa1df34064ef9f027",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100007-0.1.0-i686-pc-windows-msvc.zip",
-          "bytes": 1090,
-          "sha256": "0c7ae7175b464f3caaaa794a588d6b6041e578aa148fe09cf0b1472f54e8229e",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100007-0.1.1-i686-pc-windows-msvc.zip",
+          "bytes": 1091,
+          "sha256": "31847f3f1a8d4776db4d4f69c2e1c213a76050ebe2efbdb4ad82c35df8a59aae",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100007-0.1.0-x86_64-apple-darwin.zip",
-          "bytes": 1089,
-          "sha256": "88606b4435ef44faa68ee8db8145c83e97b3a69884c2e18c993766ec4c976d2c",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100007-0.1.1-x86_64-apple-darwin.zip",
+          "bytes": 1091,
+          "sha256": "1686eb3fbb27f3e86411968f617bc034435d21f23c7be80b5bee74445700abb9",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100007-0.1.0-x86_64-pc-windows-msvc.zip",
-          "bytes": 1093,
-          "sha256": "bec1531bc1b7621a7670a395ee0af6e7868624c9e4cfdff8988ed63ff0b446f2",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100007-0.1.1-x86_64-pc-windows-msvc.zip",
+          "bytes": 1094,
+          "sha256": "7b29bdd5e61da82e6e1db11c54416aa333fe0e93d056b395e459ff17cf968987",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100007-0.1.0-x86_64-unknown-linux-gnu.zip",
-          "bytes": 1094,
-          "sha256": "3629d07abfc78321f6eb79c9ca7b77b6f72e7898e4fa6abe343799acf1c803b0",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100007-0.1.1-x86_64-unknown-linux-gnu.zip",
+          "bytes": 1095,
+          "sha256": "705a70e4b5ca8496ea6177b96b77219d8ca788c636f72e0a0a503d9f22f39f7f",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     },
@@ -309,44 +309,44 @@
       "id": "org.crabpdf.pdf-editor",
       "name": "Editar y firmar PDF",
       "description": "Añade texto, imágenes, numeración, marcas de agua o una firma visual a una copia.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "api_version": 1,
-      "host_version": ">=0.8.7, <0.9.0",
+      "host_version": ">=0.8.7, <0.10.0",
       "assets": [
         {
           "target": "aarch64-apple-darwin",
-          "file": "crabpdf-ext-100008-0.1.0-aarch64-apple-darwin.zip",
-          "bytes": 1090,
-          "sha256": "552a678e70715ca105a966079171384c3974d24dad1119c2af84cecd1dfea27a",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100008-0.1.1-aarch64-apple-darwin.zip",
+          "bytes": 1092,
+          "sha256": "f597341ec312db153e98ed9402f897789cf160e9afbe917c15397856cd9ccc47",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "i686-pc-windows-msvc",
-          "file": "crabpdf-ext-100008-0.1.0-i686-pc-windows-msvc.zip",
-          "bytes": 1092,
-          "sha256": "770105de8806c7e7352652f9a5b3db64c2378b6037d5c98dbc558953676572ca",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100008-0.1.1-i686-pc-windows-msvc.zip",
+          "bytes": 1093,
+          "sha256": "ba593c29f27898fca17c8ebd044cb65f4c97908210697dd5caa0047fe1200ec4",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-apple-darwin",
-          "file": "crabpdf-ext-100008-0.1.0-x86_64-apple-darwin.zip",
-          "bytes": 1091,
-          "sha256": "3858348f61f41e7c524060b0fa0218b3669a1b0297a388880fbeb11696f9daca",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100008-0.1.1-x86_64-apple-darwin.zip",
+          "bytes": 1092,
+          "sha256": "10f8acaa866cf297a5333030fad5886057a5d631f4343d5a55203dc8ac572dab",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-pc-windows-msvc",
-          "file": "crabpdf-ext-100008-0.1.0-x86_64-pc-windows-msvc.zip",
-          "bytes": 1094,
-          "sha256": "f2c6c9f9ba67e21a7ee16e7e3edcfb992074f59d3ac8993d3dfcb61c170e77fc",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100008-0.1.1-x86_64-pc-windows-msvc.zip",
+          "bytes": 1095,
+          "sha256": "fe771fc7e8056c111b9046fee20a4ca6a6092f3db0d085b7c412f5b7e8f85805",
+          "release_tag": "crabpdf-extension-packages-0.9"
         },
         {
           "target": "x86_64-unknown-linux-gnu",
-          "file": "crabpdf-ext-100008-0.1.0-x86_64-unknown-linux-gnu.zip",
-          "bytes": 1095,
-          "sha256": "9ce8bf333c2f661a8deaa6415bcfbfaa438a90ff942fc0c4238597685364c996",
-          "release_tag": "crabpdf-extension-packages-0.8.7"
+          "file": "crabpdf-ext-100008-0.1.1-x86_64-unknown-linux-gnu.zip",
+          "bytes": 1097,
+          "sha256": "7597f813cda2dbc05e7d62e0d6a52bff7c1119fb169a5cda64d7ed96639cdd5b",
+          "release_tag": "crabpdf-extension-packages-0.9"
         }
       ]
     }

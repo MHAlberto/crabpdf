@@ -2,6 +2,10 @@
 
 Este documento orienta sobre la evidencia vigente. Los comandos reproducibles están en [Desarrollo](DEVELOPMENT.md); los resultados históricos se conservan por separado.
 
+## Entrega 0.9.2
+
+La [CI](https://github.com/MHAlberto/crabpdf/actions/runs/53152543324) aprobó Windows x64/x86 (incluyendo instalación, actualización desde 0.8.2, coexistencia y desinstalación), Ubuntu x64 y macOS Intel/Apple Silicon. Los paquetes de [Linux y macOS Apple Silicon](https://github.com/MHAlberto/crabpdf/actions/runs/53152547901) comprobaron la apertura gráfica de PDF, EPUB, DjVu y CBZ. Las 8 extensiones oficiales (`100001`–`100008`) se actualizaron con compatibilidad `<0.10.0` en `crabpdf-extension-packages-0.9`. [Notas de 0.9.2](releases/v0.9.2.md) · [Procedencia](releases/v0.9.2-publication.json).
+
 ## Entrega 0.8.7
 
 El 2 de diciembre de 2026 pasaron formato, Clippy y las 128 pruebas del workspace en Windows x64 con Rust 1.96.0. Con PDFium 7881 se comprobaron Organizar PDF, Editar y firmar PDF, anotaciones, recuperación de importaciones y Kindle, además de `document_chrome_smoke` para traslado de pestañas entre ventanas. Quedaron pendientes la verificación completa de la muestra DjVu y la impresión con impresora real. [Notas de 0.8.7](releases/v0.8.7.md) · [Procedencia](releases/v0.8.7-publication.json).

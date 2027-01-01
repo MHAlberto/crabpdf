@@ -16,8 +16,9 @@ const extensions = await buildExtensions(docs, repo, output);
 const reader = "screenshots/0.6.0-reading.png";
 const notebook = "screenshots/0.8.0-notebook.png";
 const manager = "screenshots/0.8.1-extensions.png";
+const printing = "screenshots/0.9.4-print-dialog-light.png";
 const imageSize = {};
-for (const [key, filename] of [["reader", reader], ["notebook", notebook], ["manager", manager]]) {
+for (const [key, filename] of [["reader", reader], ["notebook", notebook], ["manager", manager], ["printing", printing]]) {
   const png = await readFile(path.join(docs, filename));
   if (png.length < 24 || png.toString("ascii", 12, 16) !== "IHDR") {
     throw new Error("Invalid screenshot: " + filename);
@@ -45,6 +46,7 @@ const assets = [
   [path.join(docs, reader), "site/assets/reading.png"],
   [path.join(docs, notebook), "site/assets/notebook.png"],
   [path.join(docs, manager), "site/assets/extension-manager.png"],
+  [path.join(docs, printing), "site/assets/print-dialog.png"],
 ];
 for (const [source, relative] of assets) {
   const destination = path.join(output, relative);

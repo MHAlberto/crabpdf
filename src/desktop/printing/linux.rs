@@ -15,10 +15,15 @@ use std::{
 
 pub fn discover_printers() -> io::Result<Vec<PrinterCapabilities>> {
     let default_name = query_default_printer();
-    let output = Command::new("/usr/bin/lpstat")
-        .arg("-p")
-        .output()
-        .map_err(|e| io::Error::other(format!("No se pudo consultar CUPS (lpstat): {e}")))?;
+    let output = match Command::new("/usr/bin/lpstat").arg("-p").output() {
+        Ok(out) => out,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => {
+            return Err(io::Error::other(format!(
+                "No se pudo consultar CUPS (lpstat): {err}"
+            )));
+        }
+    };
 
     let mut list = Vec::new();
     if output.status.success() {

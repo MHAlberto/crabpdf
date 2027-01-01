@@ -2,13 +2,29 @@
 //! Priority: control writes/open/close, visible renders, content, prefetch, covers, search.
 //! A waiting search receives one page after four speculative renders.
 use super::worker_error;
+use crate::application::printing::{ColorMode, SheetFace};
 use crate::document::{DocumentId, ReaderError, RenderKey, SearchRequest, TextMarkup};
-use crate::pdfium::{editing::EditPdfRequest, organize::OrganizeRequest};
+use crate::pdfium::{editing::EditPdfRequest, export::PrintSourceInfo, organize::OrganizeRequest};
+use crate::printing::{CancelToken, PreviewGeneration, PreviewRaster};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex};
+
+pub(super) struct PrintPreviewRequest {
+    pub document_id: DocumentId,
+    pub revision: u64,
+    pub generation: u64,
+    pub tracker: PreviewGeneration,
+    pub face_index: usize,
+    pub face: SheetFace,
+    pub max_side_px: u32,
+    pub color: ColorMode,
+    pub include_annotations: bool,
+    pub cancel: CancelToken,
+    pub reply: Sender<Result<PreviewRaster, ReaderError>>,
+}
 
 pub(super) enum Command {
     Cover(PathBuf, Option<PathBuf>, Result<PathBuf, ReaderError>),
@@ -29,6 +45,14 @@ pub(super) enum Command {
     SearchPage(SearchRequest, usize),
     Save(DocumentId, PathBuf),
     PreparePrint(DocumentId, PathBuf, String),
+    PrintSourceInfo(DocumentId, Sender<Result<PrintSourceInfo, ReaderError>>),
+    ExportPrintSnapshot(
+        DocumentId,
+        PathBuf,
+        CancelToken,
+        Sender<Result<(), ReaderError>>,
+    ),
+    RenderPrintPreview(Box<PrintPreviewRequest>),
     OrganizePdf(
         DocumentId,
         OrganizeRequest,
@@ -53,10 +77,13 @@ impl Command {
             | Self::Capture(id, ..)
             | Self::Save(id, ..)
             | Self::PreparePrint(id, ..)
+            | Self::PrintSourceInfo(id, ..)
+            | Self::ExportPrintSnapshot(id, ..)
             | Self::OrganizePdf(id, ..)
             | Self::EditPdf(id, ..)
             | Self::Mark(id, ..)
             | Self::UndoMark(id) => *id,
+            Self::RenderPrintPreview(req) => req.document_id,
             Self::Render(key) | Self::ReleaseRender(key) => key.document_id,
             Self::Search(request) | Self::SearchPage(request, _) => request.document_id,
         }
@@ -241,7 +268,17 @@ impl Mailbox {
             _ => {}
         }
         match command {
-            Command::Content(..) | Command::Capture(..) | Command::Outline(..) => {
+            Command::Content(..)
+            | Command::Capture(..)
+            | Command::Outline(..)
+            | Command::RenderPrintPreview(..) => {
+                // Keep print preview queue bounded by pruning obsolete generations first.
+                if let Command::RenderPrintPreview(ref incoming) = command {
+                    let current = incoming.tracker.current();
+                    pending.content.retain(|queued| {
+                        !matches!(queued, Command::RenderPrintPreview(old) if old.generation < current)
+                    });
+                }
                 pending.content.push_back(command);
             }
             Command::Cover(..) => pending.covers.push_back(command),

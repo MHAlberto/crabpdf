@@ -12,6 +12,7 @@ pub mod covers;
 pub mod formats;
 pub mod paths;
 pub mod pdfium;
+pub mod printing;
 pub mod source;
 pub mod storage;
 pub mod worker;

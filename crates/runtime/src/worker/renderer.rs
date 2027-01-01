@@ -237,6 +237,56 @@ pub(super) fn run(
                     break;
                 }
             }
+            Command::PrintSourceInfo(id, reply) => {
+                let result = documents
+                    .get(&id)
+                    .ok_or_else(super::worker_error)
+                    .and_then(PdfiumEngine::print_source_info);
+                let _ = reply.send(result);
+                render_repaint();
+            }
+            Command::ExportPrintSnapshot(id, path, cancel, reply) => {
+                let result = if let Some(engine) = documents.get_mut(&id) {
+                    let result = engine.export_print_snapshot(&path, &cancel);
+                    if !send(WorkerEvent::Changed(id, engine.annotation_state())) {
+                        break;
+                    }
+                    result
+                } else {
+                    Err(super::worker_error())
+                };
+                let _ = reply.send(result);
+                render_repaint();
+            }
+            Command::RenderPrintPreview(req) => {
+                // Instantly drop obsolete preview requests without touching PDFium.
+                if !req.tracker.is_current(req.generation) || req.cancel.is_cancelled() {
+                    continue;
+                }
+                let result = documents
+                    .get(&req.document_id)
+                    .ok_or_else(super::worker_error)
+                    .and_then(|engine| {
+                        if engine.annotation_state().revision != req.revision {
+                            return Err(ReaderError::new(
+                                ErrorKind::Render,
+                                "El documento cambió; regenerando vista previa.",
+                            ));
+                        }
+                        engine.render_print_preview(
+                            &req.face,
+                            req.face_index,
+                            req.max_side_px,
+                            req.color,
+                            req.include_annotations,
+                            &req.cancel,
+                        )
+                    });
+                if req.tracker.is_current(req.generation) && !req.cancel.is_cancelled() {
+                    let _ = req.reply.send(result);
+                    render_repaint();
+                }
+            }
             Command::OrganizePdf(id, request, reply) => {
                 let result = if let Some(engine) = documents.get_mut(&id) {
                     let before = engine.annotation_state().revision;

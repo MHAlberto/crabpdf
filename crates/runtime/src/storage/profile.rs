@@ -351,6 +351,7 @@ mod tests {
     fn preferences_roundtrip_and_defaults() {
         let p = Preferences {
             reading_totals: Default::default(),
+            print_profiles: Vec::new(),
             markup_color: [255, 230, 50],
             theme: Theme::Dark,
             sidebar_open: true,

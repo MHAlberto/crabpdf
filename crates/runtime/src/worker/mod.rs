@@ -1,5 +1,7 @@
+use crate::application::printing::{ColorMode, SheetFace};
 use crate::document::{DocumentId, ErrorKind, ReaderError, RenderKey, SearchRequest, TextMarkup};
-use crate::pdfium::{editing::EditPdfRequest, organize::OrganizeRequest};
+use crate::pdfium::{editing::EditPdfRequest, export::PrintSourceInfo, organize::OrganizeRequest};
+use crate::printing::{CancelToken, PreviewGeneration, PreviewRaster};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -205,6 +207,59 @@ impl PdfWorker {
         range: String,
     ) -> Result<(), ReaderError> {
         self.enqueue(Command::PreparePrint(id, path, range))
+    }
+
+    pub fn print_source_info(
+        &self,
+        id: DocumentId,
+    ) -> Result<mpsc::Receiver<Result<PrintSourceInfo, ReaderError>>, ReaderError> {
+        let (reply, result) = mpsc::channel();
+        self.enqueue(Command::PrintSourceInfo(id, reply))?;
+        Ok(result)
+    }
+
+    pub fn export_print_snapshot(
+        &self,
+        id: DocumentId,
+        path: PathBuf,
+        cancel: CancelToken,
+    ) -> Result<mpsc::Receiver<Result<(), ReaderError>>, ReaderError> {
+        let (reply, result) = mpsc::channel();
+        self.enqueue(Command::ExportPrintSnapshot(id, path, cancel, reply))?;
+        Ok(result)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_print_preview(
+        &self,
+        document_id: DocumentId,
+        revision: u64,
+        generation: u64,
+        tracker: PreviewGeneration,
+        face_index: usize,
+        face: SheetFace,
+        max_side_px: u32,
+        color: ColorMode,
+        include_annotations: bool,
+        cancel: CancelToken,
+    ) -> Result<mpsc::Receiver<Result<PreviewRaster, ReaderError>>, ReaderError> {
+        let (reply, result) = mpsc::channel();
+        self.enqueue(Command::RenderPrintPreview(Box::new(
+            scheduler::PrintPreviewRequest {
+                document_id,
+                revision,
+                generation,
+                tracker,
+                face_index,
+                face,
+                max_side_px,
+                color,
+                include_annotations,
+                cancel,
+                reply,
+            },
+        )))?;
+        Ok(result)
     }
 
     pub fn save(&self, id: DocumentId, path: PathBuf) -> Result<(), ReaderError> {

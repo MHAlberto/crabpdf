@@ -6,7 +6,7 @@ use crate::document::{
 mod bindings;
 pub mod discovery;
 pub mod editing;
-mod export;
+pub mod export;
 mod geometry;
 mod markup;
 mod markup_geometry;

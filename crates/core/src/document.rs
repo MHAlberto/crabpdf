@@ -261,6 +261,147 @@ impl PageContent {
         }
         nearest
     }
+
+    /// Detect plain-text web URLs (`https://`, `http://`, `www.`) in page glyphs
+    /// and append clickable `PageLink` entries where no explicit PDF link exists.
+    pub fn append_plain_text_links(&mut self) {
+        if self.glyphs.is_empty() {
+            return;
+        }
+        let mut text = String::new();
+        let mut byte_to_glyph = Vec::new();
+        for (glyph_pos, glyph) in self.glyphs.iter().enumerate() {
+            if glyph.text.is_empty() {
+                continue;
+            }
+            text.push_str(&glyph.text);
+            byte_to_glyph.resize(text.len(), glyph_pos);
+        }
+        if text.is_empty() {
+            return;
+        }
+        let lower = text.to_ascii_lowercase();
+        let bytes = lower.as_bytes();
+        let mut cursor = 0usize;
+        let existing_count = self.links.len();
+        while cursor < bytes.len() {
+            let prefix_len = if bytes[cursor..].starts_with(b"https://") {
+                8
+            } else if bytes[cursor..].starts_with(b"http://") {
+                7
+            } else if bytes[cursor..].starts_with(b"www.") {
+                4
+            } else {
+                cursor += 1;
+                continue;
+            };
+            let boundary_ok = cursor == 0
+                || matches!(
+                    bytes[cursor - 1],
+                    b' ' | b'\t' | b'\r' | b'\n' | b'(' | b'[' | b'<' | b'"' | b'\''
+                );
+            if !boundary_ok {
+                cursor += 1;
+                continue;
+            }
+            let mut end = cursor + prefix_len;
+            while end < bytes.len() {
+                let b = bytes[end];
+                if b <= b' ' || matches!(b, b'<' | b'>' | b'"') {
+                    break;
+                }
+                end += 1;
+            }
+            let trimmed_end = trim_url_end(&text[cursor..end]);
+            let url = &text[cursor..cursor + trimmed_end];
+            if has_valid_url_host(url) && trimmed_end > prefix_len {
+                let mut line_boxes: Vec<Bounds> = Vec::new();
+                let mut prev_glyph = None;
+                for &glyph_pos in &byte_to_glyph[cursor..cursor + trimmed_end] {
+                    if prev_glyph == Some(glyph_pos) {
+                        continue;
+                    }
+                    prev_glyph = Some(glyph_pos);
+                    let Some(b) = self.glyphs[glyph_pos].bounds else {
+                        continue;
+                    };
+                    if let Some(last) = line_boxes.last_mut() {
+                        let last_h = (last.bottom - last.top).max(0.001);
+                        let same_line =
+                            (b.top - last.top).abs() <= last_h * 0.75 && b.left >= last.left - 0.02;
+                        if same_line {
+                            last.left = last.left.min(b.left);
+                            last.top = last.top.min(b.top);
+                            last.right = last.right.max(b.right);
+                            last.bottom = last.bottom.max(b.bottom);
+                            continue;
+                        }
+                    }
+                    line_boxes.push(b);
+                }
+                for rect in line_boxes {
+                    let overlaps_explicit = self.links[..existing_count]
+                        .iter()
+                        .any(|link| bounds_overlap(link.bounds, rect));
+                    if !overlaps_explicit {
+                        self.links.push(PageLink {
+                            bounds: rect,
+                            target: LinkTarget::Uri(url.to_owned()),
+                        });
+                    }
+                }
+            }
+            cursor = end.max(cursor + 1);
+        }
+    }
+}
+
+fn trim_url_end(raw: &str) -> usize {
+    let mut end = raw.len();
+    while end > 0 {
+        let slice = &raw[..end];
+        let Some(last) = slice.chars().next_back() else {
+            break;
+        };
+        let strip = match last {
+            '.' | ',' | ';' | ':' | '!' | '?' | '\'' | '"' => true,
+            ')' => {
+                let opens = slice.bytes().filter(|&b| b == b'(').count();
+                let closes = slice.bytes().filter(|&b| b == b')').count();
+                closes > opens
+            }
+            ']' => {
+                let opens = slice.bytes().filter(|&b| b == b'[').count();
+                let closes = slice.bytes().filter(|&b| b == b']').count();
+                closes > opens
+            }
+            _ => false,
+        };
+        if strip {
+            end -= last.len_utf8();
+        } else {
+            break;
+        }
+    }
+    end
+}
+
+fn has_valid_url_host(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .unwrap_or(&lower);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host_no_port = host.split(':').next().unwrap_or("");
+    host_no_port.contains('.')
+        && !host_no_port.starts_with('.')
+        && !host_no_port.ends_with('.')
+        && host_no_port.len() >= 4
+}
+
+fn bounds_overlap(a: Bounds, b: Bounds) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -318,4 +459,69 @@ pub struct SearchHit {
     pub start: usize,
     pub count: usize,
     pub bounds: Vec<Bounds>,
+}
+
+#[cfg(test)]
+mod plain_text_link_tests {
+    use super::*;
+
+    fn glyphs_from(line: &str) -> Vec<Glyph> {
+        line.chars()
+            .enumerate()
+            .map(|(index, ch)| Glyph {
+                index,
+                text: ch.to_string(),
+                bounds: Some(Bounds {
+                    left: index as f32 * 0.01,
+                    top: 0.2,
+                    right: (index + 1) as f32 * 0.01,
+                    bottom: 0.24,
+                }),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn extracts_plain_text_urls_trims_punctuation_and_preserves_balanced_parens() {
+        let mut content = PageContent {
+            glyphs: glyphs_from(
+                "See (https://en.wikipedia.org/wiki/Group_(mathematics)) and www.rust-lang.org/learn.",
+            ),
+            links: Vec::new(),
+        };
+        content.append_plain_text_links();
+        let uris: Vec<&str> = content
+            .links
+            .iter()
+            .filter_map(|link| match &link.target {
+                LinkTarget::Uri(uri) => Some(uri.as_str()),
+                LinkTarget::Page(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            uris,
+            vec![
+                "https://en.wikipedia.org/wiki/Group_(mathematics)",
+                "www.rust-lang.org/learn"
+            ]
+        );
+    }
+
+    #[test]
+    fn does_not_duplicate_explicit_pdf_links() {
+        let mut content = PageContent {
+            glyphs: glyphs_from("Visit https://example.com/doc now"),
+            links: vec![PageLink {
+                bounds: Bounds {
+                    left: 0.05,
+                    top: 0.19,
+                    right: 0.30,
+                    bottom: 0.25,
+                },
+                target: LinkTarget::Uri("https://example.com/explicit".into()),
+            }],
+        };
+        content.append_plain_text_links();
+        assert_eq!(content.links.len(), 1);
+    }
 }

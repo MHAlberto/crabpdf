@@ -107,7 +107,9 @@ impl<'a> PdfiumEngine<'a> {
                 });
             }
         }
-        Ok(PageContent { glyphs, links })
+        let mut content = PageContent { glyphs, links };
+        content.append_plain_text_links();
+        Ok(content)
     }
 
     /// Search one page so the worker can yield to visible rendering between pages.

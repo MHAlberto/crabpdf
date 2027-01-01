@@ -98,9 +98,7 @@ impl PdfEditor {
                     self.error = Some("Se interrumpió la edición.".to_owned());
                     self.job = None;
                 }
-                Err(TryRecvError::Empty) => {
-                    ctx.request_repaint_after(std::time::Duration::from_millis(80))
-                }
+                Err(TryRecvError::Empty) => {}
             }
         }
         let (id, paths) = self.picker.as_mut()?.dialog().poll(ctx)?;
@@ -294,7 +292,6 @@ impl ReaderApp {
                     self.pdf_editor.error = None;
                     self.pdf_editor.done = None;
                     self.pdf_editor.job = Some(job);
-                    ctx.request_repaint_after(std::time::Duration::from_millis(80));
                 }
                 Err(error) => self.pdf_editor.error = Some(error.to_string()),
             }

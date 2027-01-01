@@ -173,6 +173,7 @@ impl ReaderApp {
                 }
                 WorkerEvent::Outline(id, result) => {
                     if let Some(tab) = self.tabs.iter_mut().find(|tab| tab.reader.id == id) {
+                        tab.view.collapsed_outline.clear();
                         tab.view.outline = match result {
                             Ok(outline) => super::tab_view::OutlineView::Ready(outline),
                             Err(error) => super::tab_view::OutlineView::Failed(error),

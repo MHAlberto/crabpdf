@@ -14,7 +14,6 @@ use std::{
         atomic::{AtomicBool, Ordering},
         mpsc::{Receiver, TryRecvError},
     },
-    time::Duration,
 };
 
 enum Picker {
@@ -55,7 +54,7 @@ fn label(mode: OrganizeMode) -> &'static str {
 }
 
 impl PdfOrganizer {
-    fn poll_job(&mut self, ctx: &egui::Context) {
+    fn poll_job(&mut self) {
         let Some(job) = &self.job else { return };
         match job.receive.try_recv() {
             Ok(Ok(paths)) => {
@@ -75,7 +74,6 @@ impl PdfOrganizer {
                 self.message = Some("Se interrumpió la exportación.".into());
             }
             Err(TryRecvError::Empty) => {
-                ctx.request_repaint_after(Duration::from_millis(100));
                 return;
             }
         }
@@ -324,7 +322,7 @@ impl ReaderApp {
             (document.id, info.file_name(), info.page_count, pdf)
         });
         let state = &mut self.pdf_organizer;
-        state.poll_job(&ctx);
+        state.poll_job();
         let picked = state.picker.as_mut().and_then(|picker| {
             let (dialog, save) = match picker {
                 Picker::Attach(dialog) => (dialog, false),
@@ -382,7 +380,6 @@ impl ReaderApp {
                         match result {
                             Ok(receive) => {
                                 state.job = Some(Job { cancelled, receive });
-                                ctx.request_repaint_after(Duration::from_millis(100));
                             }
                             Err(error) => state.message = Some(error.to_string()),
                         }

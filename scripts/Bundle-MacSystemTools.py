@@ -80,13 +80,25 @@ def resolve_mach_o(source):
     source = Path(source).resolve(strict=True)
     if is_mach_o(source):
         return source
-    text = source.read_text(encoding="utf-8", errors="ignore")
-    for match in re.finditer(r'["\']?(/[^\s"\']+)["\']?', text):
+    # Skip the shebang line (#!) so we never resolve /bin/sh or /usr/bin/env
+    # (which are SIP-protected Mach-O binaries on macOS).
+    lines = source.read_text(encoding="utf-8", errors="ignore").splitlines()
+    body = "\n".join(line for line in lines if not line.startswith("#!"))
+    for match in re.finditer(r'["\']?(/[^\s"\']+)["\']?', body):
         candidate = Path(match.group(1))
         if candidate.is_file():
             resolved = candidate.resolve(strict=True)
-            if is_mach_o(resolved):
+            if "/Cellar/" in str(resolved) and is_mach_o(resolved):
                 return resolved
+    cellar = re.match(r"(.*/Cellar/[^/]+/[^/]+)/", str(source))
+    if cellar:
+        libexec = Path(cellar[1]) / "libexec"
+        if libexec.is_dir():
+            for candidate in sorted(libexec.rglob("*")):
+                if candidate.is_file() and candidate.name == source.name:
+                    resolved = candidate.resolve(strict=True)
+                    if is_mach_o(resolved):
+                        return resolved
     raise RuntimeError(f"Expected a Mach-O executable or library: {source}")
 
 
@@ -98,7 +110,7 @@ def enqueue(source, name=None):
             raise RuntimeError(f"Conflicting library basename: {name}")
         return name
     copied[name] = source
-    shutil.copy2(source, target / name)
+    shutil.copyfile(source, target / name)
     (target / name).chmod(0o755)
     pending.append((source, target / name))
     match = re.search(r"/Cellar/([^/]+)/([^/]+)/", str(source))

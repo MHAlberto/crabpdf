@@ -1,8 +1,42 @@
 //! Document thumbnails, outline and per-document favorites.
 use crate::ui::{Action, ReaderApp, Sidebar, icons};
 use crabpdf_application::favorites::FavoriteAction;
-use crabpdf_core::document::Zoom;
+use crabpdf_core::document::{OutlineItem, Zoom};
 use eframe::egui::{self, RichText};
+use std::collections::HashSet;
+
+fn visible_outline_rows(outline: &[OutlineItem], collapsed: &HashSet<usize>) -> Vec<(usize, bool)> {
+    let mut rows = Vec::with_capacity(outline.len());
+    let mut hidden_depth: Option<usize> = None;
+    for (index, item) in outline.iter().enumerate() {
+        if let Some(depth) = hidden_depth {
+            if item.depth > depth {
+                continue;
+            }
+            hidden_depth = None;
+        }
+        let has_children = outline
+            .get(index + 1)
+            .is_some_and(|next| next.depth > item.depth);
+        rows.push((index, has_children));
+        if has_children && collapsed.contains(&index) {
+            hidden_depth = Some(item.depth);
+        }
+    }
+    rows
+}
+
+fn active_outline_index(outline: &[OutlineItem], current_page: usize) -> Option<usize> {
+    let mut active = None;
+    for (index, item) in outline.iter().enumerate() {
+        if let Some(page) = item.page
+            && page <= current_page
+        {
+            active = Some(index);
+        }
+    }
+    active
+}
 
 impl ReaderApp {
     pub(in crate::ui) fn sidebar_panel(&mut self, ui: &mut egui::Ui) {
@@ -125,22 +159,61 @@ impl ReaderApp {
                                 ui.label("El documento no contiene un índice incorporado.");
                             }
                             OutlineView::Ready(outline) => {
+                                let current_page = tab
+                                    .reader
+                                    .state
+                                    .document
+                                    .as_ref()
+                                    .map_or(0, |document| document.page);
+                                let active = active_outline_index(outline, current_page);
+                                let rows =
+                                    visible_outline_rows(outline, &tab.view.collapsed_outline);
                                 let mut destination = None;
+                                let mut toggle_collapse = None;
                                 egui::ScrollArea::vertical().id_salt("outline").show_rows(
                                     ui,
                                     ui.spacing().interact_size.y,
-                                    outline.len(),
+                                    rows.len(),
                                     |ui, range| {
-                                        for index in range {
+                                        for row_index in range {
+                                            let (index, has_children) = rows[row_index];
                                             let item = &outline[index];
+                                            let is_collapsed =
+                                                tab.view.collapsed_outline.contains(&index);
+                                            let is_active = active == Some(index);
                                             ui.push_id(index, |ui| {
                                                 ui.horizontal(|ui| {
                                                     ui.add_space((item.depth.min(12) * 10) as f32);
+                                                    if has_children {
+                                                        let glyph = if is_collapsed {
+                                                            "▸"
+                                                        } else {
+                                                            "▾"
+                                                        };
+                                                        if ui
+                                                            .add_sized(
+                                                                [16.0, 18.0],
+                                                                egui::Button::new(glyph)
+                                                                    .frame(false),
+                                                            )
+                                                            .on_hover_text(if is_collapsed {
+                                                                "Expandir sección"
+                                                            } else {
+                                                                "Contraer sección"
+                                                            })
+                                                            .clicked()
+                                                        {
+                                                            toggle_collapse = Some(index);
+                                                        }
+                                                    } else {
+                                                        ui.add_space(16.0);
+                                                    }
                                                     if ui
                                                         .add_enabled(
                                                             item.page.is_some(),
                                                             egui::Button::new(&item.title)
-                                                                .frame(false)
+                                                                .frame(is_active)
+                                                                .selected(is_active)
                                                                 .truncate(),
                                                         )
                                                         .on_hover_text(&item.title)
@@ -153,6 +226,11 @@ impl ReaderApp {
                                         }
                                     },
                                 );
+                                if let Some(index) = toggle_collapse
+                                    && !tab.view.collapsed_outline.remove(&index)
+                                {
+                                    tab.view.collapsed_outline.insert(index);
+                                }
                                 if let Some(page) = destination {
                                     tab.go_to(page, true);
                                 }
@@ -260,5 +338,55 @@ impl ReaderApp {
                 self.schedule_save();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod outline_tests {
+    use super::*;
+
+    fn sample_outline() -> Vec<OutlineItem> {
+        vec![
+            OutlineItem {
+                title: "Cap 1".into(),
+                page: Some(0),
+                depth: 0,
+            },
+            OutlineItem {
+                title: "1.1 Intro".into(),
+                page: Some(2),
+                depth: 1,
+            },
+            OutlineItem {
+                title: "1.1.1 Detalle".into(),
+                page: Some(3),
+                depth: 2,
+            },
+            OutlineItem {
+                title: "Cap 2".into(),
+                page: Some(10),
+                depth: 0,
+            },
+        ]
+    }
+
+    #[test]
+    fn collapsing_parent_hides_all_nested_descendants() {
+        let outline = sample_outline();
+        let all = visible_outline_rows(&outline, &HashSet::new());
+        assert_eq!(all, vec![(0, true), (1, true), (2, false), (3, false)]);
+
+        let collapsed = HashSet::from([0]);
+        let rows = visible_outline_rows(&outline, &collapsed);
+        assert_eq!(rows, vec![(0, true), (3, false)]);
+    }
+
+    #[test]
+    fn active_chapter_tracks_last_heading_at_or_before_current_page() {
+        let outline = sample_outline();
+        assert_eq!(active_outline_index(&outline, 0), Some(0));
+        assert_eq!(active_outline_index(&outline, 2), Some(1));
+        assert_eq!(active_outline_index(&outline, 7), Some(2));
+        assert_eq!(active_outline_index(&outline, 10), Some(3));
     }
 }

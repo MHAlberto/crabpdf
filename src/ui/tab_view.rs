@@ -27,6 +27,7 @@ pub(super) enum OutlineView {
 pub(super) struct TabViewState {
     pub(super) search: SearchViewState,
     pub(super) outline: OutlineView,
+    pub(super) collapsed_outline: std::collections::HashSet<usize>,
     pub(super) scroll: Vec2,
     pub(super) key_scroll: super::key_scroll::KeyScroll,
     pub(super) viewport: Vec2,
